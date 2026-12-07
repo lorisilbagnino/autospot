@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Autospot</string>
+    <string name="tile_label">Autospot</string>
+    <string name="accessibility_label">Autospot</string>
+    <string name="accessibility_description">Permette ad Autospot di accendere e spegnere l\'hotspot premendo il riquadro nelle Impostazioni rapide (o l\'interruttore nelle Impostazioni). Legge lo schermo solo durante questa operazione e solo nella tendina di sistema e nelle Impostazioni.</string>
+</resources>

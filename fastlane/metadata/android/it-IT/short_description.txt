@@ -1,0 +1,1 @@
+Accende l'hotspot quando ti colleghi al Bluetooth dell'auto, e lo spegne dopo

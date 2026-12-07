@@ -1,0 +1,6 @@
+Prima versione:
+• Hotspot automatico alla connessione Bluetooth dell'auto, spegnimento con ritardo fino a 60 minuti
+• Metodo di sistema o tramite accessibilità (Impostazioni rapide), anche a telefono bloccato
+• Non spegne l'hotspot se altri dispositivi sono ancora connessi (opzionale)
+• Suoni e vibrazioni personalizzabili, anche in silenzioso; riquadro rapido, registro eventi
+• Material 3 con colori dinamici e colore d'accento a scelta

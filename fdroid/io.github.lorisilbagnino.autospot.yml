@@ -1,0 +1,29 @@
+# Metadati per fdroiddata (https://gitlab.com/fdroid/fdroiddata):
+# copiare in metadata/io.github.lorisilbagnino.autospot.yml nella merge request.
+Categories:
+  - Connectivity
+  - System
+License: GPL-3.0-or-later
+AuthorName: lorisilbagnino
+SourceCode: https://github.com/lorisilbagnino/autospot
+IssueTracker: https://github.com/lorisilbagnino/autospot/issues
+Changelog: https://github.com/lorisilbagnino/autospot/releases
+Donate: https://ko-fi.com/lorisilbagnino
+
+AutoName: Autospot
+
+RepoType: git
+Repo: https://github.com/lorisilbagnino/autospot.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

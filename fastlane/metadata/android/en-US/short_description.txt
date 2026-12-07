@@ -1,0 +1,1 @@
+Turns on your hotspot when you connect to your car's Bluetooth, and off after

@@ -1,0 +1,2 @@
+-keep class io.github.lorisilbagnino.autospot.hotspot.** { *; }
+-dontwarn org.lsposed.hiddenapibypass.**

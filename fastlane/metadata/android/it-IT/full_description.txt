@@ -1,0 +1,21 @@
+<p><b>Autospot</b> accende automaticamente l'hotspot Wi‑Fi del telefono quando ti colleghi al Bluetooth dell'auto, così l'autoradio Android (o qualsiasi dispositivo di bordo) ha sempre Internet. Quando scendi, lo spegne.</p>
+
+<p><b>Funzioni</b></p>
+<ul>
+<li>Scegli quali dispositivi Bluetooth attivano l'hotspot (o qualsiasi dispositivo)</li>
+<li>Ritardo di attivazione, tentativi multipli e verifica che l'hotspot sia davvero acceso</li>
+<li>Spegnimento alla disconnessione con ritardo fino a 60 minuti, per soste brevi o riavvii dell'autoradio</li>
+<li>Non spegne l'hotspot se altri dispositivi (tablet, telefoni dei passeggeri) sono ancora connessi, oppure lo spegne comunque: a tua scelta</li>
+<li>"Mantieni attivo": riaccende l'hotspot se si spegne mentre sei in auto</li>
+<li>Funziona anche a telefono bloccato e in Doze; riprova da solo allo sblocco se serve</li>
+<li>Suoni e vibrazioni personalizzabili per collegamento, scollegamento (promemoria per non dimenticare il telefono) e stato dell'hotspot, con canale audio a scelta (notifiche, sveglia o multimediale) e volume minimo garantito anche in silenzioso</li>
+<li>Riquadro nelle Impostazioni rapide, notifica con conto alla rovescia, registro eventi</li>
+<li>Design Material 3 con colori dinamici, tema chiaro/scuro e colore d'accento a scelta</li>
+</ul>
+
+<p><b>Come accende l'hotspot</b></p>
+<p>Android non offre alle app un modo pubblico per attivare l'hotspot. Autospot prova prima il metodo di sistema (permesso "Modifica impostazioni di sistema"); dove non è consentito, come su Android 16/17, usa il <b>servizio di accessibilità</b> per premere il riquadro "Hotspot" nelle Impostazioni rapide. Il servizio legge lo schermo solo durante questa operazione, solo nella tendina di sistema e nelle Impostazioni, e non raccoglie né invia alcun dato.</p>
+
+<p><b>Privacy</b>: nessuna pubblicità, nessun tracciamento, nessun accesso a Internet.</p>
+
+<p>Interfaccia in italiano.</p>

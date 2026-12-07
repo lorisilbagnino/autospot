@@ -1,0 +1,6 @@
+First release:
+• Automatic hotspot on car Bluetooth connection, turn off with a delay of up to 60 minutes
+• System method or accessibility (Quick Settings), works with the phone locked
+• Keeps the hotspot on while other devices are connected (optional)
+• Customizable sounds and vibrations, even in silent mode; Quick Settings tile, event log
+• Material 3 with dynamic colors and selectable accent color

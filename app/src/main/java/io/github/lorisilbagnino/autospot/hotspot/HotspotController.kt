@@ -1,0 +1,217 @@
+package io.github.lorisilbagnino.autospot.hotspot
+
+import android.content.Context
+import android.net.wifi.WifiManager
+import android.provider.Settings
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.util.concurrent.Executor
+
+sealed interface HotspotResult {
+    data class Ok(val method: String) : HotspotResult
+    data class Error(val code: Int, val message: String) : HotspotResult
+}
+
+/**
+ * Accende/spegne l'hotspot Wi‑Fi.
+ *
+ * Metodo principale: TetheringManager#startTethering (API di sistema). Android la consente alle app
+ * normali che hanno il permesso "Modifica impostazioni di sistema" (WRITE_SETTINGS), purché
+ * l'operatore non richieda una verifica di abilitazione (entitlement).
+ *
+ * Metodo alternativo: servizio di accessibilità che preme l'interruttore nelle Impostazioni.
+ */
+object HotspotController {
+
+    private const val TETHERING_WIFI = 0
+    const val ERR_NO_PERMISSION = 14
+    const val ERR_TIMEOUT = -2
+    const val ERR_REFLECTION = -3
+    const val ERR_LOCKED = -6
+    const val ERR_CLIENTS = -7
+
+    /** Stati di WifiManager.WIFI_AP_STATE_* */
+    const val AP_DISABLING = 10
+    const val AP_DISABLED = 11
+    const val AP_ENABLING = 12
+    const val AP_ENABLED = 13
+    const val AP_FAILED = 14
+    const val ACTION_AP_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+    const val EXTRA_AP_STATE = "wifi_state"
+
+    fun hasWriteSettings(context: Context) = Settings.System.canWrite(context)
+
+    /**
+     * Il sistema ha rifiutato il metodo diretto (es. Android 17 o verifica dell'operatore):
+     * fino al riavvio dell'app si passa subito all'accessibilità.
+     */
+    @Volatile
+    private var apiRejected = false
+
+    /** Stato hotspot: [AP_ENABLED], [AP_DISABLED]… oppure null se non leggibile. */
+    fun apState(context: Context): Int? = try {
+        val wm = context.applicationContext.getSystemService(WifiManager::class.java)
+        WifiManager::class.java.getMethod("getWifiApState").invoke(wm) as Int
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** true/false se lo stato è noto, null se non leggibile. */
+    fun isEnabled(context: Context): Boolean? = when (apState(context)) {
+        null -> null
+        AP_ENABLED, AP_ENABLING -> true
+        else -> false
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Accensione / spegnimento con API di sistema
+    // ---------------------------------------------------------------------------------------
+
+    suspend fun startViaApi(context: Context): HotspotResult = withContext(Dispatchers.Main) {
+        try {
+            val tm = context.applicationContext.getSystemService("tethering")
+                ?: return@withContext HotspotResult.Error(ERR_REFLECTION, "TetheringManager non disponibile")
+            val tmClass = Class.forName("android.net.TetheringManager")
+            val reqClass = Class.forName("android.net.TetheringManager\$TetheringRequest")
+            val builderClass = Class.forName("android.net.TetheringManager\$TetheringRequest\$Builder")
+            val cbClass = Class.forName("android.net.TetheringManager\$StartTetheringCallback")
+
+            val builder = builderClass.getConstructor(Int::class.javaPrimitiveType).newInstance(TETHERING_WIFI)
+            val request = builderClass.getMethod("build").invoke(builder)
+
+            val result = CompletableDeferred<HotspotResult>()
+            val callback = Proxy.newProxyInstance(
+                HotspotController::class.java.classLoader, arrayOf(cbClass)
+            ) { proxy, method, args ->
+                when (method.name) {
+                    "onTetheringStarted" -> {
+                        result.complete(HotspotResult.Ok("API di sistema")); null
+                    }
+                    "onTetheringFailed" -> {
+                        val code = (args?.getOrNull(0) as? Int) ?: -1
+                        result.complete(HotspotResult.Error(code, describeError(code))); null
+                    }
+                    "hashCode" -> System.identityHashCode(proxy)
+                    "equals" -> proxy === args?.getOrNull(0)
+                    "toString" -> "AutoHotspotStartCallback"
+                    else -> null
+                }
+            }
+            val executor = Executor { it.run() }
+            tmClass.getMethod("startTethering", reqClass, Executor::class.java, cbClass)
+                .invoke(tm, request, executor, callback)
+
+            withTimeoutOrNull(12_000) { result.await() }
+                ?: HotspotResult.Error(ERR_TIMEOUT, "Nessuna risposta dal sistema")
+        } catch (e: InvocationTargetException) {
+            HotspotResult.Error(ERR_REFLECTION, e.targetException?.toString() ?: e.toString())
+        } catch (t: Throwable) {
+            HotspotResult.Error(ERR_REFLECTION, t.toString())
+        }
+    }
+
+    suspend fun stopViaApi(context: Context): HotspotResult = withContext(Dispatchers.Main) {
+        try {
+            val tm = context.applicationContext.getSystemService("tethering")
+                ?: return@withContext HotspotResult.Error(ERR_REFLECTION, "TetheringManager non disponibile")
+            Class.forName("android.net.TetheringManager")
+                .getMethod("stopTethering", Int::class.javaPrimitiveType)
+                .invoke(tm, TETHERING_WIFI)
+            HotspotResult.Ok("API di sistema")
+        } catch (e: InvocationTargetException) {
+            HotspotResult.Error(ERR_REFLECTION, e.targetException?.toString() ?: e.toString())
+        } catch (t: Throwable) {
+            HotspotResult.Error(ERR_REFLECTION, t.toString())
+        }
+    }
+
+    /** Attende che l'hotspot raggiunga lo stato desiderato. Se lo stato non è leggibile ritorna null. */
+    suspend fun awaitState(context: Context, enabled: Boolean, timeoutMs: Long = 10_000): Boolean? {
+        if (apState(context) == null) return null
+        val start = System.currentTimeMillis()
+        while (System.currentTimeMillis() - start < timeoutMs) {
+            val s = apState(context)
+            if (enabled && s == AP_ENABLED) return true
+            if (!enabled && s == AP_DISABLED) return true
+            if (enabled && s == AP_FAILED) return false
+            delay(400)
+        }
+        return false
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Operazione completa: API + verifica + eventuale fallback accessibilità
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Imposta l'hotspot nello stato richiesto, verificando il risultato.
+     * @param allowAccessibility usa il servizio di accessibilità se l'API fallisce.
+     */
+    suspend fun setEnabled(
+        context: Context,
+        enable: Boolean,
+        allowAccessibility: Boolean,
+        keepIfClients: Boolean = false,
+    ): HotspotResult {
+        // Per sapere se ci sono client serve leggere il riquadro: si passa subito dall'accessibilità
+        if (!enable && keepIfClients && allowAccessibility && HotspotAccessibilityService.isRunning) {
+            return accessibility(context, false, keepIfClients = true, apiError = null)
+        }
+        val useApi = !apiRejected || !allowAccessibility || !HotspotAccessibilityService.isRunning
+        val api = when {
+            !useApi -> HotspotResult.Error(ERR_NO_PERMISSION, describeError(ERR_NO_PERMISSION))
+            enable -> startViaApi(context)
+            else -> stopViaApi(context)
+        }
+        if (useApi && api is HotspotResult.Error && (api.code == ERR_NO_PERMISSION || api.code == 15)) apiRejected = true
+        var error: HotspotResult.Error? = api as? HotspotResult.Error
+        if (api is HotspotResult.Ok) {
+            // stopTethering non segnala i rifiuti: attesa breve, poi si passa all'accessibilità
+            when (awaitState(context, enable, if (enable) 10_000 else 3_000)) {
+                true, null -> return api
+                false -> error = HotspotResult.Error(-4, if (enable) "L'hotspot non si è acceso" else "L'hotspot non si è spento")
+            }
+        }
+        if (allowAccessibility && HotspotAccessibilityService.isRunning) {
+            return accessibility(context, enable, keepIfClients = false, apiError = error)
+        }
+        return error ?: HotspotResult.Error(-1, "Errore sconosciuto")
+    }
+
+    private suspend fun accessibility(context: Context, enable: Boolean, keepIfClients: Boolean, apiError: HotspotResult.Error?): HotspotResult =
+            when (HotspotAccessibilityService.setHotspot(enable, keepIfClients)) {
+                HotspotAccessibilityService.AccessibilityResult.OK -> {
+                    awaitState(context, enable, 6_000)
+                    HotspotResult.Ok("accessibilità")
+                }
+                HotspotAccessibilityService.AccessibilityResult.LOCKED ->
+                    HotspotResult.Error(ERR_LOCKED, "Telefono bloccato: il riquadro Hotspot non è utilizzabile")
+                HotspotAccessibilityService.AccessibilityResult.CLIENTS_CONNECTED -> {
+                    val n = HotspotAccessibilityService.lastClientCount
+                    HotspotResult.Error(ERR_CLIENTS, if (n == 1) "1 dispositivo ancora connesso" else "$n dispositivi ancora connessi")
+                }
+                else -> HotspotResult.Error(-5, apiError?.let { "${it.message}; " }.orEmpty() + "riquadro \"Hotspot\" non trovato nelle Impostazioni rapide")
+            }
+
+    fun describeError(code: Int): String = when (code) {
+        0 -> "Nessun errore"
+        2 -> "Servizio di tethering non disponibile"
+        3 -> "Tethering non supportato"
+        4 -> "Interfaccia non disponibile"
+        5 -> "Errore interno del sistema"
+        6, 7, 10 -> "Errore di configurazione dell'interfaccia"
+        8, 9 -> "Errore di inoltro IP"
+        11 -> "Provisioning dell'operatore fallito"
+        12 -> "Errore del server DHCP"
+        13 -> "Verifica dell'operatore non riuscita"
+        ERR_NO_PERMISSION -> "Android non consente il metodo diretto su questo telefono: attiva il servizio di accessibilità di Autospot"
+        15 -> "Accesso al tethering negato"
+        ERR_TIMEOUT -> "Nessuna risposta dal sistema"
+        else -> "Errore $code"
+    }
+}
