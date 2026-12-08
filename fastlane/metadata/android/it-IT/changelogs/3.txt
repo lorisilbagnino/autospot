@@ -1,0 +1,2 @@
+• Notifiche, registro eventi, riquadro rapido e durate seguono la lingua scelta per l'app
+• Corretta la riga "Ripetizioni" che andava a capo in Suoni e vibrazione

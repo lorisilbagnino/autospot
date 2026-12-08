@@ -237,8 +237,9 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { IconBadge(Icons.Rounded.Repeat) },
             headlineContent = { Text(stringResource(R.string.repetitions)) },
-            trailingContent = {
-                SingleChoiceSegmentedButtonRow(Modifier.width(156.dp)) {
+            // Pulsanti sotto il titolo: il testo non va a capo in nessuna lingua
+            supportingContent = {
+                SingleChoiceSegmentedButtonRow(Modifier.padding(top = 8.dp).width(180.dp)) {
                     (1..3).forEach { n ->
                         SegmentedButton(
                             selected = cfg.repeat == n,

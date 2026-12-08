@@ -21,14 +21,14 @@ object Notifications {
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SERVICE, context.getString(R.string.channel_service), NotificationManager.IMPORTANCE_LOW).apply {
-                description = context.getString(R.string.channel_service_desc)
+            NotificationChannel(CHANNEL_SERVICE, Graph.str(R.string.channel_service), NotificationManager.IMPORTANCE_LOW).apply {
+                description = Graph.str(R.string.channel_service_desc)
                 setShowBadge(false)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_EVENTS, context.getString(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = context.getString(R.string.channel_events_desc)
+            NotificationChannel(CHANNEL_EVENTS, Graph.str(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = Graph.str(R.string.channel_events_desc)
             }
         )
     }

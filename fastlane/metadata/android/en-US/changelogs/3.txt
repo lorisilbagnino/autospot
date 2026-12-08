@@ -1,0 +1,2 @@
+• Notifications, event log, quick tile and durations now follow the language chosen for the app
+• Fixed the "Repetitions" row wrapping in Sounds and vibration

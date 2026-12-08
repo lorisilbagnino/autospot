@@ -275,13 +275,13 @@ class AutomationService : Service() {
             if (r is HotspotResult.Ok) {
                 Graph.log.success(Graph.str(R.string.log_hotspot_off_method, r.method))
                 feedback(FeedbackEvent.HOTSPOT_OFF)
-                if (settings.notifyOnAction) Notifications.event(this, getString(R.string.notif_hotspot_off), getString(R.string.notif_car_disconnected))
+                if (settings.notifyOnAction) Notifications.event(this, Graph.str(R.string.notif_hotspot_off), Graph.str(R.string.notif_car_disconnected))
             } else {
                 r as HotspotResult.Error
                 if (r.code == HotspotController.ERR_CLIENTS) {
                     Graph.log.info(Graph.str(R.string.log_kept_clients, r.message))
                     if (settings.notifyOnAction) {
-                        Notifications.event(this, getString(R.string.notif_hotspot_kept), getString(R.string.notif_hotspot_kept_text, r.message))
+                        Notifications.event(this, Graph.str(R.string.notif_hotspot_kept), Graph.str(R.string.notif_hotspot_kept_text, r.message))
                     }
                     Graph.settings.setStartedByApp(false)
                     shutdown()
@@ -294,7 +294,7 @@ class AutomationService : Service() {
                     return
                 }
                 Graph.log.error(Graph.str(R.string.log_disable_failed, r.message))
-                if (settings.notifyOnError) Notifications.event(this, getString(R.string.notif_cannot_disable), r.message, error = true)
+                if (settings.notifyOnError) Notifications.event(this, Graph.str(R.string.notif_cannot_disable), r.message, error = true)
             }
         }
         Graph.settings.setStartedByApp(false)
@@ -333,7 +333,7 @@ class AutomationService : Service() {
                 Graph.log.success(if (i > 1) Graph.str(R.string.log_hotspot_on_attempt, r.method, i) else Graph.str(R.string.log_hotspot_on_method, r.method))
                 if (announce) feedback(FeedbackEvent.HOTSPOT_ON)
                 if (settings.notifyOnAction) {
-                    Notifications.event(this, getString(R.string.notif_hotspot_on), getString(R.string.log_connected, connected.values.joinToString()))
+                    Notifications.event(this, Graph.str(R.string.notif_hotspot_on), Graph.str(R.string.log_connected, connected.values.joinToString()))
                 }
                 setPhase(Phase.ACTIVE)
                 return true
@@ -343,7 +343,7 @@ class AutomationService : Service() {
                 pendingOnUnlock = true
                 Graph.log.warn(Graph.str(R.string.log_locked_will_enable))
                 if (settings.notifyOnError) {
-                    Notifications.event(this, getString(R.string.notif_unlock), getString(R.string.notif_unlock_text), error = true)
+                    Notifications.event(this, Graph.str(R.string.notif_unlock), Graph.str(R.string.notif_unlock_text), error = true)
                 }
                 setPhase(Phase.WAITING_UNLOCK)
                 return false
@@ -354,7 +354,7 @@ class AutomationService : Service() {
         }
         Graph.log.error(Graph.str(R.string.log_enable_failed, last?.message.orEmpty()))
         if (settings.notifyOnError) {
-            Notifications.event(this, getString(R.string.notif_cannot_enable), last?.message ?: getString(R.string.error_unknown), error = true)
+            Notifications.event(this, Graph.str(R.string.notif_cannot_enable), last?.message ?: Graph.str(R.string.error_unknown), error = true)
         }
         setPhase(Phase.ACTIVE)
         false
@@ -499,21 +499,21 @@ class AutomationService : Service() {
 
     private fun buildNotification(): Notification {
         val st = _state.value
-        val devices = connected.values.joinToString().ifEmpty { getString(R.string.notif_car_fallback) }
+        val devices = connected.values.joinToString().ifEmpty { Graph.str(R.string.notif_car_fallback) }
         val hotspotOn = HotspotController.isEnabled(this) == true
         val text = when (st.phase) {
-            Phase.WAITING_ENABLE -> getString(R.string.notif_waiting_enable, devices)
-            Phase.ENABLING -> getString(R.string.notif_enabling, devices)
-            Phase.WAITING_DISABLE -> getString(R.string.notif_waiting_disable)
-            Phase.DISABLING -> getString(R.string.notif_disabling)
-            Phase.PAUSED -> getString(R.string.notif_paused, devices)
-            Phase.WAITING_UNLOCK -> if (pendingOnUnlock == false) getString(R.string.notif_unlock_to_disable)
-                else getString(R.string.notif_unlock_to_enable, devices)
-            else -> getString(if (hotspotOn) R.string.notif_connected_on else R.string.notif_connected_off, devices)
+            Phase.WAITING_ENABLE -> Graph.str(R.string.notif_waiting_enable, devices)
+            Phase.ENABLING -> Graph.str(R.string.notif_enabling, devices)
+            Phase.WAITING_DISABLE -> Graph.str(R.string.notif_waiting_disable)
+            Phase.DISABLING -> Graph.str(R.string.notif_disabling)
+            Phase.PAUSED -> Graph.str(R.string.notif_paused, devices)
+            Phase.WAITING_UNLOCK -> if (pendingOnUnlock == false) Graph.str(R.string.notif_unlock_to_disable)
+                else Graph.str(R.string.notif_unlock_to_enable, devices)
+            else -> Graph.str(if (hotspotOn) R.string.notif_connected_on else R.string.notif_connected_off, devices)
         }
         val b = NotificationCompat.Builder(this, Notifications.CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_autospot)
-            .setContentTitle(if (hotspotOn) getString(R.string.hotspot_on) else getString(R.string.app_name))
+            .setContentTitle(if (hotspotOn) Graph.str(R.string.hotspot_on) else Graph.str(R.string.app_name))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -525,9 +525,9 @@ class AutomationService : Service() {
             b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(st.scheduledAt).setShowWhen(true)
         }
         when (st.phase) {
-            Phase.WAITING_DISABLE -> b.addAction(0, getString(R.string.action_turn_off_now), actionIntent(ACTION_STOP_NOW_DISABLE))
-            Phase.PAUSED -> b.addAction(0, getString(R.string.action_resume), actionIntent(ACTION_RESUME))
-            else -> b.addAction(0, getString(R.string.action_turn_off_hotspot), actionIntent(ACTION_PAUSE))
+            Phase.WAITING_DISABLE -> b.addAction(0, Graph.str(R.string.action_turn_off_now), actionIntent(ACTION_STOP_NOW_DISABLE))
+            Phase.PAUSED -> b.addAction(0, Graph.str(R.string.action_resume), actionIntent(ACTION_RESUME))
+            else -> b.addAction(0, Graph.str(R.string.action_turn_off_hotspot), actionIntent(ACTION_PAUSE))
         }
         return b.build()
     }

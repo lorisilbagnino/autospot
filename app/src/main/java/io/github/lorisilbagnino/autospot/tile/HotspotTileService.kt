@@ -1,5 +1,6 @@
 package io.github.lorisilbagnino.autospot.tile
 
+import io.github.lorisilbagnino.autospot.Graph
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -43,7 +44,7 @@ class HotspotTileService : TileService() {
         if (busy) return
         val enable = HotspotController.isEnabled(this) != true
         busy = true
-        qsTile?.apply { state = Tile.STATE_UNAVAILABLE; subtitle = getString(if (enable) R.string.tile_turning_on else R.string.tile_turning_off); updateTile() }
+        qsTile?.apply { state = Tile.STATE_UNAVAILABLE; subtitle = Graph.str(if (enable) R.string.tile_turning_on else R.string.tile_turning_off); updateTile() }
         scope.launch {
             ManualHotspot.set(applicationContext, enable)
             busy = false
@@ -56,8 +57,8 @@ class HotspotTileService : TileService() {
         val tile = qsTile ?: return
         val on = HotspotController.isEnabled(this) == true
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = getString(R.string.tile_label)
-        tile.subtitle = getString(if (on) R.string.tile_state_on else R.string.tile_state_off)
+        tile.label = Graph.str(R.string.tile_label)
+        tile.subtitle = Graph.str(if (on) R.string.tile_state_on else R.string.tile_state_off)
         tile.icon = Icon.createWithResource(this, R.drawable.ic_autospot)
         tile.updateTile()
     }

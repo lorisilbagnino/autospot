@@ -15,6 +15,13 @@ Turns on your phone's hotspot when you connect to your car's Bluetooth, and off 
 
 Made for Android head units without a SIM: the phone becomes their Internet connection, and you never have to remember to turn on the hotspot again.
 
+<p align="center">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="24%" alt="Home">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_devices.png" width="24%" alt="Devices">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_appearance.png" width="24%" alt="Appearance">
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_alert.png" width="24%" alt="Alerts">
+</p>
+
 ## Features
 
 - Choose which Bluetooth devices turn on the hotspot (or any device)
@@ -31,7 +38,7 @@ Made for Android head units without a SIM: the phone becomes their Internet conn
 ## Install
 
 - **GitHub**: download the APK from [Releases](https://github.com/lorisilbagnino/autospot/releases/latest), or add `https://github.com/lorisilbagnino/autospot` to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically.
-- **F-Droid**: [submission in progress](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61124).
+- **F-Droid**: planned. F-Droid only accepts projects maintained for at least 3 months, so Autospot will be submitted again in spring 2027.
 
 Requires Android 12 or later. The **Hotspot** tile must be present in Quick Settings.
 
