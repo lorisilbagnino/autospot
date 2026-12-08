@@ -1,5 +1,7 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -79,19 +81,19 @@ fun AppearanceSettings(s: AppSettings, onUpdate: ((AppSettings) -> AppSettings) 
     val currentFamily = remember(s.accentColor) { Accents.familyOf(s.accentColor) }
     val isCustom = s.accentColor != 0 && currentFamily == null
     // Pannello aperto sotto i colori: sfumature di una famiglia o tinta personalizzata
-    var expanded by remember { mutableStateOf(if (isCustom) CUSTOM else currentFamily?.name) }
+    var expanded by remember { mutableStateOf(if (isCustom) CUSTOM else currentFamily?.id) }
 
     SettingsGroup {
         // ---- Tema ----
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { IconBadge(Icons.Rounded.SettingsBrightness) },
-            headlineContent = { Text("Tema") },
+            headlineContent = { Text(stringResource(R.string.theme)) },
         )
         val modes = listOf(
-            Triple(THEME_SYSTEM, "Sistema", Icons.Rounded.SettingsBrightness),
-            Triple(THEME_LIGHT, "Chiaro", Icons.Rounded.LightMode),
-            Triple(THEME_DARK, "Scuro", Icons.Rounded.DarkMode),
+            Triple(THEME_SYSTEM, stringResource(R.string.system), Icons.Rounded.SettingsBrightness),
+            Triple(THEME_LIGHT, stringResource(R.string.theme_light), Icons.Rounded.LightMode),
+            Triple(THEME_DARK, stringResource(R.string.theme_dark), Icons.Rounded.DarkMode),
         )
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
             modes.forEachIndexed { i, (mode, label, icon) ->
@@ -108,12 +110,12 @@ fun AppearanceSettings(s: AppSettings, onUpdate: ((AppSettings) -> AppSettings) 
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { IconBadge(Icons.Rounded.Palette) },
-            headlineContent = { Text("Colore d'accento") },
+            headlineContent = { Text(stringResource(R.string.accent_color)) },
             supportingContent = {
                 Text(
                     when {
-                        s.accentColor == 0 -> "Dinamico, dai colori dello sfondo"
-                        isCustom -> "Personalizzato"
+                        s.accentColor == 0 -> stringResource(R.string.accent_dynamic_desc)
+                        isCustom -> stringResource(R.string.custom_m)
                         else -> Accents.describe(s.accentColor) ?: ""
                     }
                 )
@@ -129,16 +131,16 @@ fun AppearanceSettings(s: AppSettings, onUpdate: ((AppSettings) -> AppSettings) 
             }
             Swatch(
                 fill = SolidBrush(dynamicPrimary), base = dynamicPrimary,
-                selected = s.accentColor == 0, label = "Dinamico", icon = Icons.Rounded.AutoAwesome,
+                selected = s.accentColor == 0, label = stringResource(R.string.dynamic), icon = Icons.Rounded.AutoAwesome,
                 onClick = { expanded = null; onUpdate { it.copy(accentColor = 0) } },
             )
             Accents.families.forEach { f ->
                 val c = Color(f.base)
                 Swatch(
                     fill = SolidBrush(c), base = c,
-                    selected = currentFamily == f, label = f.name,
+                    selected = currentFamily == f, label = stringResource(f.name),
                     onClick = {
-                        expanded = f.name
+                        expanded = f.id
                         // Al primo tocco applica il colore standard; le sfumature si scelgono sotto
                         if (currentFamily != f) onUpdate { it.copy(accentColor = f.base) }
                     },
@@ -146,7 +148,7 @@ fun AppearanceSettings(s: AppSettings, onUpdate: ((AppSettings) -> AppSettings) 
             }
             Swatch(
                 fill = Brush.sweepGradient(hueStops), base = Color.DarkGray,
-                selected = isCustom, label = "Personalizzato", icon = Icons.Rounded.Colorize,
+                selected = isCustom, label = stringResource(R.string.custom_m), icon = Icons.Rounded.Colorize,
                 onClick = { expanded = CUSTOM },
             )
         }
@@ -162,7 +164,7 @@ fun AppearanceSettings(s: AppSettings, onUpdate: ((AppSettings) -> AppSettings) 
                     initialHue = if (isCustom) SeedScheme.hueOf(Color(s.accentColor)) else 210f,
                     onPick = { argb -> onUpdate { it.copy(accentColor = argb) } },
                 )
-                else -> Accents.families.firstOrNull { it.name == panel }?.let { f ->
+                else -> Accents.families.firstOrNull { it.id == panel }?.let { f ->
                     ShadeRow(f, selected = s.accentColor) { argb -> onUpdate { it.copy(accentColor = argb) } }
                 }
             }
@@ -174,7 +176,7 @@ fun AppearanceSettings(s: AppSettings, onUpdate: ((AppSettings) -> AppSettings) 
 private fun ShadeRow(family: AccentFamily, selected: Int, onPick: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
         Text(
-            "Sfumature di ${family.name.lowercase()}",
+            stringResource(R.string.shades_of, stringResource(family.name).lowercase()),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 10.dp)
@@ -185,11 +187,11 @@ private fun ShadeRow(family: AccentFamily, selected: Int, onPick: (Int) -> Unit)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(60.dp)) {
                     Swatch(
                         fill = SolidBrush(c), base = c, size = 44.dp,
-                        selected = selected == argb, label = "${family.name} $name",
+                        selected = selected == argb, label = stringResource(R.string.color_with_shade, stringResource(family.name), stringResource(name)),
                         onClick = { onPick(argb) },
                     )
                     Text(
-                        name,
+                        stringResource(name),
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -208,7 +210,7 @@ private fun HuePicker(initialHue: Float, onPick: (Int) -> Unit) {
     var hue by remember { mutableFloatStateOf(initialHue) }
     val thumbSize = 28.dp
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
-        Text("Tinta personalizzata", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.custom_hue), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(
             value = hue,
             onValueChange = { hue = it },

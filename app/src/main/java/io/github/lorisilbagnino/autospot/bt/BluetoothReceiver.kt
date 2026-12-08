@@ -1,5 +1,6 @@
 package io.github.lorisilbagnino.autospot.bt
 
+import io.github.lorisilbagnino.autospot.R
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -61,12 +62,12 @@ class BluetoothReceiver : BroadcastReceiver() {
                     )
                 } catch (e: Exception) {
                     // Il sistema ha impedito l'avvio del servizio: agiamo direttamente.
-                    Graph.log.warn("Servizio non avviabile (${e.javaClass.simpleName}); azione diretta")
+                    Graph.log.warn(Graph.str(R.string.log_service_blocked, e.javaClass.simpleName))
                     if (connected && HotspotController.isEnabled(context) != true) {
                         val r = HotspotController.setEnabled(context, true, settings.useAccessibilityFallback)
                         Graph.log.add(
                             if (r is io.github.lorisilbagnino.autospot.hotspot.HotspotResult.Ok) io.github.lorisilbagnino.autospot.data.LogLevel.SUCCESS else io.github.lorisilbagnino.autospot.data.LogLevel.ERROR,
-                            "Attivazione diretta per $name: $r"
+                            Graph.str(R.string.log_direct_enable, name, r.toString())
                         )
                         if (r is io.github.lorisilbagnino.autospot.hotspot.HotspotResult.Ok) Graph.settings.setStartedByApp(true)
                     }

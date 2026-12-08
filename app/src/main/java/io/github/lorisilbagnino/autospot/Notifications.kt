@@ -21,14 +21,14 @@ object Notifications {
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_SERVICE, "Automazione attiva", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Visibile mentre il telefono è collegato all'auto"
+            NotificationChannel(CHANNEL_SERVICE, context.getString(R.string.channel_service), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_service_desc)
                 setShowBadge(false)
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_EVENTS, "Eventi hotspot", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Attivazione, disattivazione ed errori dell'hotspot"
+            NotificationChannel(CHANNEL_EVENTS, context.getString(R.string.channel_events), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_events_desc)
             }
         )
     }

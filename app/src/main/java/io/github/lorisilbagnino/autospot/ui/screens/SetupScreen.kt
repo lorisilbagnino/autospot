@@ -1,5 +1,7 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,9 +68,9 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
         contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
-                title = { Text(if (firstRun) "Benvenuto" else "Permessi") },
+                title = { Text(if (firstRun) stringResource(R.string.welcome) else stringResource(R.string.permissions)) },
                 navigationIcon = {
-                    if (!firstRun) IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Indietro") }
+                    if (!firstRun) IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
                 },
                 scrollBehavior = scroll
             )
@@ -81,7 +83,7 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Autospot accende l'hotspot del telefono quando ti colleghi al Bluetooth dell'auto, così l'autoradio ha sempre Internet. Per funzionare in modo affidabile servono questi permessi.",
+                    stringResource(R.string.setup_intro),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -90,8 +92,8 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
             item {
                 StepCard(
                     number = 1, icon = Icons.Rounded.Bluetooth, required = true,
-                    title = "Dispositivi nelle vicinanze",
-                    text = "Per sapere quando l'auto si collega via Bluetooth.",
+                    title = stringResource(R.string.perm_nearby),
+                    text = stringResource(R.string.perm_nearby_desc),
                     granted = perms.bluetooth,
                     onGrant = { permLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) }
                 )
@@ -99,20 +101,18 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
             item {
                 StepCard(
                     number = 2, icon = Icons.Rounded.Accessibility, required = !perms.hotspotControl,
-                    title = "Accessibilità",
-                    text = "Metodo principale: l'app preme il riquadro \"Hotspot\" nelle Impostazioni rapide, come faresti tu. " +
-                        "Aggiungi il riquadro Hotspot alla tendina se non c'è. " +
-                        "Se Android lo indica come \"impostazione con limitazioni\", apri Info app › menu ⋮ › Consenti impostazioni con limitazioni.",
+                    title = stringResource(R.string.perm_accessibility),
+                    text = stringResource(R.string.perm_accessibility_desc),
                     granted = perms.accessibility,
                     onGrant = { ctx.startSafely(SystemIntents.accessibility()) },
-                    secondary = { TextButton(onClick = { ctx.startSafely(SystemIntents.appDetails(ctx)) }) { Text("Info app") } }
+                    secondary = { TextButton(onClick = { ctx.startSafely(SystemIntents.appDetails(ctx)) }) { Text(stringResource(R.string.app_info)) } }
                 )
             }
             item {
                 StepCard(
                     number = 3, icon = Icons.Rounded.SettingsSuggest, required = false,
-                    title = "Modifica impostazioni di sistema (facoltativo)",
-                    text = "Metodo diretto e silenzioso, funziona anche a telefono bloccato. Su alcune versioni di Android o con alcuni operatori viene rifiutato: in quel caso si usa l'accessibilità.",
+                    title = stringResource(R.string.perm_write_settings),
+                    text = stringResource(R.string.perm_write_settings_desc),
                     granted = perms.writeSettings,
                     onGrant = { ctx.startSafely(SystemIntents.writeSettings(ctx)) }
                 )
@@ -120,8 +120,8 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
             item {
                 StepCard(
                     number = 4, icon = Icons.Rounded.BatteryChargingFull, required = false,
-                    title = "Batteria senza restrizioni",
-                    text = "Evita che Android sospenda l'app: fondamentale per l'affidabilità in auto.",
+                    title = stringResource(R.string.battery_unrestricted),
+                    text = stringResource(R.string.perm_battery_desc),
                     granted = perms.battery,
                     onGrant = { ctx.startSafely(SystemIntents.batteryOptimization(ctx), SystemIntents.appDetails(ctx)) }
                 )
@@ -129,8 +129,8 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
             item {
                 StepCard(
                     number = 5, icon = Icons.Rounded.Notifications, required = false,
-                    title = "Notifiche",
-                    text = "Per mostrare lo stato mentre sei in auto e avvisarti in caso di problemi.",
+                    title = stringResource(R.string.perm_notifications),
+                    text = stringResource(R.string.perm_notifications_desc),
                     granted = perms.notifications,
                     onGrant = {
                         if (android.os.Build.VERSION.SDK_INT >= 33) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -144,9 +144,9 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     Column(Modifier.padding(20.dp)) {
-                        Text("Prova", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.test), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Verifica che l'app riesca ad accendere e spegnere l'hotspot su questo telefono.",
+                            stringResource(R.string.test_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -154,9 +154,9 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
                         FilledTonalButton(onClick = { vm.setHotspot(hotspot != true) }, enabled = !busy && perms.hotspotControl) {
                             Text(
                                 when {
-                                    busy -> "Attendere…"
-                                    hotspot == true -> "Spegni hotspot"
-                                    else -> "Accendi hotspot"
+                                    busy -> stringResource(R.string.please_wait)
+                                    hotspot == true -> stringResource(R.string.action_turn_off_hotspot)
+                                    else -> stringResource(R.string.turn_on_hotspot)
                                 }
                             )
                         }
@@ -171,12 +171,12 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
                     },
                     enabled = !firstRun || perms.requiredOk,
                     modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 4.dp)
-                ) { Text(if (firstRun) "Continua" else "Fatto", style = MaterialTheme.typography.titleMedium) }
+                ) { Text(if (firstRun) stringResource(R.string.continue_) else stringResource(R.string.done), style = MaterialTheme.typography.titleMedium) }
                 if (firstRun && !perms.requiredOk) {
                     TextButton(
                         onClick = { vm.completeOnboarding(); onDone() },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Configura più tardi") }
+                    ) { Text(stringResource(R.string.setup_later)) }
                 }
             }
         }
@@ -208,9 +208,9 @@ private fun StepCard(
                     Text("$number. $title", style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            granted -> "Concesso"
-                            required -> "Obbligatorio"
-                            else -> "Consigliato"
+                            granted -> stringResource(R.string.granted)
+                            required -> stringResource(R.string.required)
+                            else -> stringResource(R.string.recommended)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = when {
@@ -226,8 +226,8 @@ private fun StepCard(
             if (!granted) {
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (required) Button(onClick = onGrant) { Text("Concedi") }
-                    else OutlinedButton(onClick = onGrant) { Text("Concedi") }
+                    if (required) Button(onClick = onGrant) { Text(stringResource(R.string.grant)) }
+                    else OutlinedButton(onClick = onGrant) { Text(stringResource(R.string.grant)) }
                     secondary?.invoke()
                 }
             }

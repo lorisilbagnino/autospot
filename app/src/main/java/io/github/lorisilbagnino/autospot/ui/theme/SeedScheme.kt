@@ -1,5 +1,6 @@
 package io.github.lorisilbagnino.autospot.ui.theme
 
+import io.github.lorisilbagnino.autospot.R
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -76,20 +77,20 @@ object SeedScheme {
     fun hueOf(color: Color): Float = lch(color).first.toFloat()
 
     /** Sfumature di un colore base: nome -> colore. */
-    fun variants(base: Color): List<Pair<String, Color>> {
+    fun variants(base: Color): List<Pair<Int, Color>> {
         val (h, c, _) = lch(base)
         return if (c < 15.0) listOf(
-            "Chiaro" to toneColor(h, c, 78.0),
-            "Medio" to toneColor(h, c, 62.0),
-            "Standard" to base,
-            "Scuro" to toneColor(h, c, 35.0),
-            "Antracite" to toneColor(h, c, 22.0),
+            R.string.shade_light to toneColor(h, c, 78.0),
+            R.string.shade_medium to toneColor(h, c, 62.0),
+            R.string.shade_standard to base,
+            R.string.shade_dark to toneColor(h, c, 35.0),
+            R.string.shade_charcoal to toneColor(h, c, 22.0),
         ) else listOf(
-            "Pastello" to toneColor(h, min(c, 32.0), 84.0),
-            "Chiaro" to toneColor(h, min(c, 60.0), 72.0),
-            "Standard" to base,
-            "Acceso" to toneColor(h, 200.0, vividTone(h)),
-            "Scuro" to toneColor(h, max(c, 50.0), 34.0),
+            R.string.shade_pastel to toneColor(h, min(c, 32.0), 84.0),
+            R.string.shade_light to toneColor(h, min(c, 60.0), 72.0),
+            R.string.shade_standard to base,
+            R.string.shade_vivid to toneColor(h, 200.0, vividTone(h)),
+            R.string.shade_dark to toneColor(h, max(c, 50.0), 34.0),
         )
     }
 

@@ -1,5 +1,6 @@
 package io.github.lorisilbagnino.autospot.hotspot
 
+import io.github.lorisilbagnino.autospot.R
 import android.content.Context
 import io.github.lorisilbagnino.autospot.Graph
 import io.github.lorisilbagnino.autospot.service.AutomationService
@@ -13,17 +14,17 @@ object ManualHotspot {
             if (!enable) {
                 // In auto: spegnimento manuale = pausa dell'automazione fino alla prossima connessione
                 AutomationService.send(context, AutomationService.ACTION_PAUSE)
-                return HotspotResult.Ok("pausa automazione")
+                return HotspotResult.Ok(Graph.str(R.string.method_pause))
             }
             if (AutomationService.state.value.phase == Phase.PAUSED) {
                 AutomationService.send(context, AutomationService.ACTION_RESUME)
-                return HotspotResult.Ok("automazione ripresa")
+                return HotspotResult.Ok(Graph.str(R.string.method_resume))
             }
         }
         val r = HotspotController.setEnabled(context, enable, s.useAccessibilityFallback)
         when (r) {
-            is HotspotResult.Ok -> Graph.log.success("Hotspot ${if (enable) "attivato" else "disattivato"} manualmente (${r.method})")
-            is HotspotResult.Error -> Graph.log.error("Comando manuale non riuscito: ${r.message}")
+            is HotspotResult.Ok -> Graph.log.success(if (enable) Graph.str(R.string.log_manual_on_method, r.method) else Graph.str(R.string.log_manual_off_method, r.method))
+            is HotspotResult.Error -> Graph.log.error(Graph.str(R.string.log_manual_failed, r.message))
         }
         if (r is HotspotResult.Ok && !enable) Graph.settings.setStartedByApp(false)
         return r

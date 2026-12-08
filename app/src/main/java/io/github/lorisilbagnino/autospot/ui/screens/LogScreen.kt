@@ -1,5 +1,9 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import io.github.lorisilbagnino.autospot.Graph
+import android.text.format.DateFormat
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,10 +61,10 @@ fun LogScreen(vm: MainViewModel, onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
-                title = { Text("Registro eventi") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Indietro") } },
+                title = { Text(stringResource(R.string.event_log)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
                 actions = {
-                    if (events.isNotEmpty()) IconButton(onClick = vm::clearLog) { Icon(Icons.Rounded.DeleteSweep, "Svuota") }
+                    if (events.isNotEmpty()) IconButton(onClick = vm::clearLog) { Icon(Icons.Rounded.DeleteSweep, stringResource(R.string.clear)) }
                 },
                 scrollBehavior = scroll
             )
@@ -71,7 +75,7 @@ fun LogScreen(vm: MainViewModel, onBack: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     IconBadge(Icons.Rounded.History, size = 72)
                     Spacer(Modifier.height(16.dp))
-                    Text("Nessun evento registrato", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.no_events), style = MaterialTheme.typography.titleMedium)
                 }
             }
         } else {
@@ -107,7 +111,8 @@ private fun formatTime(time: Long, showDate: Boolean): String {
     val today = Calendar.getInstance()
     val cal = Calendar.getInstance().apply { timeInMillis = time }
     val sameDay = today.get(Calendar.YEAR) == cal.get(Calendar.YEAR) && today.get(Calendar.DAY_OF_YEAR) == cal.get(Calendar.DAY_OF_YEAR)
-    val pattern = if (sameDay || !showDate) "HH:mm:ss" else "d MMM, HH:mm:ss"
-    val prefix = if (sameDay && showDate) "Oggi, " else ""
-    return prefix + SimpleDateFormat(pattern, Locale.ITALIAN).format(Date(time))
+    val locale = Locale.getDefault()
+    val skeleton = if (sameDay || !showDate) "HHmmss" else "dMMMHHmmss"
+    val text = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Date(time))
+    return if (sameDay && showDate) Graph.str(R.string.today_at, text) else text
 }

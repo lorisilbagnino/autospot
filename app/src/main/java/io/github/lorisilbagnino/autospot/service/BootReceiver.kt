@@ -1,5 +1,6 @@
 package io.github.lorisilbagnino.autospot.service
 
+import io.github.lorisilbagnino.autospot.R
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,9 +22,9 @@ class BootReceiver : BroadcastReceiver() {
                 if (!s.automationEnabled || !s.checkOnBoot || !s.hasTargets) return@launch
                 val targets = BluetoothHelper.connectedTargets(context, s)
                 if (targets.isNotEmpty()) {
-                    Graph.log.info("Avvio: ${targets.joinToString { it.name }} già connesso")
+                    Graph.log.info(Graph.str(R.string.log_boot_connected, targets.joinToString { it.name }))
                     runCatching { AutomationService.send(context, AutomationService.ACTION_EVALUATE) }
-                        .onFailure { Graph.log.error("Impossibile avviare il servizio all'avvio: $it") }
+                        .onFailure { Graph.log.error(Graph.str(R.string.log_boot_failed, it.toString())) }
                 }
             } finally {
                 pending.finish()

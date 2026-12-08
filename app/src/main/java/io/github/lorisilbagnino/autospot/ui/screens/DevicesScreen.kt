@@ -1,5 +1,7 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,8 +75,8 @@ fun DevicesScreen(vm: MainViewModel) {
         contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
-                title = { Text("Dispositivi") },
-                actions = { IconButton(onClick = vm::refresh) { Icon(Icons.Rounded.Refresh, "Aggiorna") } },
+                title = { Text(stringResource(R.string.tab_devices)) },
+                actions = { IconButton(onClick = vm::refresh) { Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh)) } },
                 scrollBehavior = scroll
             )
         }
@@ -86,7 +88,7 @@ fun DevicesScreen(vm: MainViewModel) {
         ) {
             item {
                 Text(
-                    "Scegli quali dispositivi Bluetooth attivano l'hotspot quando si collegano. Di solito è l'autoradio.",
+                    stringResource(R.string.devices_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)
@@ -102,10 +104,10 @@ fun DevicesScreen(vm: MainViewModel) {
                         Column(Modifier.padding(20.dp)) {
                             IconBadge(Icons.Rounded.BluetoothDisabled, cs.surface, cs.onSurface)
                             Spacer(Modifier.height(12.dp))
-                            Text("Accesso al Bluetooth necessario", style = MaterialTheme.typography.titleMedium)
-                            Text("Per vedere i dispositivi associati e sapere quando l'auto si collega.", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.bt_access_needed), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.bt_access_needed_text), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(12.dp))
-                            Button(onClick = { btLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text("Consenti") }
+                            Button(onClick = { btLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(stringResource(R.string.allow)) }
                         }
                     }
                 }
@@ -115,20 +117,20 @@ fun DevicesScreen(vm: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 SettingsGroup {
                     SwitchSetting(
-                        title = "Qualsiasi dispositivo",
-                        summary = "Attiva l'hotspot con ogni connessione Bluetooth (anche cuffie e smartwatch)",
+                        title = stringResource(R.string.any_device),
+                        summary = stringResource(R.string.any_device_desc),
                         icon = Icons.Rounded.Bluetooth,
                         checked = settings.anyDevice,
                         onChange = { v -> vm.update { it.copy(anyDevice = v) } }
                     )
                 }
             }
-            item { SectionHeader("Dispositivi associati") }
+            item { SectionHeader(stringResource(R.string.paired_devices)) }
             item {
                 SettingsGroup {
                     if (devices.isEmpty()) {
                         Text(
-                            "Nessun dispositivo associato. Associa prima l'auto dalle impostazioni Bluetooth.",
+                            stringResource(R.string.no_paired),
                             style = MaterialTheme.typography.bodyMedium,
                             color = cs.onSurfaceVariant,
                             modifier = Modifier.padding(20.dp)
@@ -147,7 +149,7 @@ fun DevicesScreen(vm: MainViewModel) {
             }
             val orphan = settings.targetDevices.filter { addr -> devices.none { it.address == addr } }
             if (orphan.isNotEmpty()) {
-                item { SectionHeader("Selezionati ma non più associati") }
+                item { SectionHeader(stringResource(R.string.selected_not_paired)) }
                 item {
                     SettingsGroup {
                         orphan.forEach { addr ->
@@ -159,7 +161,7 @@ fun DevicesScreen(vm: MainViewModel) {
                                 supportingContent = { Text(addr) },
                                 trailingContent = {
                                     IconButton(onClick = { vm.setDeviceSelected(BtDevice(name, addr, DeviceKind.OTHER, false), false) }) {
-                                        Icon(Icons.Rounded.Delete, "Rimuovi")
+                                        Icon(Icons.Rounded.Delete, stringResource(R.string.remove))
                                     }
                                 }
                             )
@@ -171,7 +173,7 @@ fun DevicesScreen(vm: MainViewModel) {
                 OutlinedButton(
                     onClick = { ctx.startSafely(SystemIntents.bluetoothSettings()) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth()
-                ) { Text("Apri impostazioni Bluetooth") }
+                ) { Text(stringResource(R.string.open_bt_settings)) }
             }
         }
     }
@@ -190,11 +192,9 @@ private fun DeviceRow(device: BtDevice, selected: Boolean, enabled: Boolean, onS
         },
         headlineContent = { Text(device.name) },
         supportingContent = {
+            val kind = stringResource(device.kind.label())
             Text(
-                buildString {
-                    if (device.connected) append("Collegato · ")
-                    append(device.kind.label())
-                },
+                if (device.connected) stringResource(R.string.connected_kind, kind) else kind,
                 color = if (device.connected) cs.primary else cs.onSurfaceVariant
             )
         },
@@ -212,12 +212,12 @@ private fun DeviceKind.icon(): ImageVector = when (this) {
     DeviceKind.OTHER -> Icons.Rounded.Bluetooth
 }
 
-private fun DeviceKind.label(): String = when (this) {
-    DeviceKind.CAR -> "Auto"
-    DeviceKind.HEADSET -> "Audio"
-    DeviceKind.SPEAKER -> "Altoparlante"
-    DeviceKind.PHONE -> "Telefono"
-    DeviceKind.COMPUTER -> "Computer"
-    DeviceKind.WATCH -> "Smartwatch"
-    DeviceKind.OTHER -> "Dispositivo Bluetooth"
+private fun DeviceKind.label(): Int = when (this) {
+    DeviceKind.CAR -> R.string.kind_car
+    DeviceKind.HEADSET -> R.string.kind_audio
+    DeviceKind.SPEAKER -> R.string.kind_speaker
+    DeviceKind.PHONE -> R.string.kind_phone
+    DeviceKind.COMPUTER -> R.string.kind_computer
+    DeviceKind.WATCH -> R.string.kind_watch
+    DeviceKind.OTHER -> R.string.kind_other
 }

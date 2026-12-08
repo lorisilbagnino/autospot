@@ -129,7 +129,7 @@ class HotspotAccessibilityService : AccessibilityService() {
     private fun clientGuard(keepIfClients: Boolean): ((Toggle) -> Boolean)? =
         if (!keepIfClients) null else { t ->
             val n = clientCount(t.node)
-            Log.i(TAG, "Riquadro hotspot: ${tileTexts(t.node)} -> $n dispositivi")
+            Log.i(TAG, "Hotspot tile: ${tileTexts(t.node)} -> $n clients")
             blockedByClients = n
             n == 0
         }
@@ -203,7 +203,7 @@ class HotspotAccessibilityService : AccessibilityService() {
             return@withContext AccessibilityResult.CLIENTS_CONNECTED
         }
         if (isLocked) {
-            Log.w(TAG, "Riquadro hotspot non utilizzabile a telefono bloccato")
+            Log.w(TAG, "Hotspot tile not usable while the phone is locked")
             return@withContext AccessibilityResult.LOCKED
         }
         if (viaSettingsPage(enable)) return@withContext AccessibilityResult.OK

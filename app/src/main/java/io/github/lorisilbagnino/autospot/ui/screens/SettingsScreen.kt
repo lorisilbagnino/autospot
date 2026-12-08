@@ -1,5 +1,8 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import io.github.lorisilbagnino.autospot.Graph
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,53 +64,53 @@ fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
-        topBar = { LargeTopAppBar(title = { Text("Impostazioni") }, scrollBehavior = scroll) }
+        topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.tab_settings)) }, scrollBehavior = scroll) }
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
 
-            item { SectionHeader("Quando l'auto si collega") }
+            item { SectionHeader(stringResource(R.string.sec_on_connect)) }
             item {
                 SettingsGroup {
                     SliderSetting(
-                        title = "Ritardo attivazione",
-                        summary = "Attesa prima di accendere l'hotspot",
+                        title = stringResource(R.string.enable_delay),
+                        summary = stringResource(R.string.enable_delay_desc),
                         icon = Icons.Rounded.Timer,
                         value = s.enableDelaySec, range = 0..60, step = 5,
                         format = ::formatSeconds,
                         onChange = { v -> vm.update { it.copy(enableDelaySec = v) } }
                     )
                     SliderSetting(
-                        title = "Tentativi aggiuntivi",
-                        summary = "Se l'attivazione fallisce, riprova",
+                        title = stringResource(R.string.retries),
+                        summary = stringResource(R.string.retries_desc),
                         icon = Icons.Rounded.Replay,
                         value = s.retryCount, range = 0..10, step = 1,
-                        format = { if (it == 0) "Nessuno" else "$it" },
+                        format = { if (it == 0) Graph.str(R.string.none_m) else "$it" },
                         onChange = { v -> vm.update { it.copy(retryCount = v) } }
                     )
                     SliderSetting(
-                        title = "Intervallo tra i tentativi",
+                        title = stringResource(R.string.retry_interval),
                         icon = Icons.Rounded.Autorenew,
                         value = s.retryIntervalSec, range = 2..30, step = 1,
-                        format = { "$it s" },
+                        format = { Graph.str(R.string.duration_sec, it) },
                         enabled = s.retryCount > 0,
                         onChange = { v -> vm.update { it.copy(retryIntervalSec = v) } }
                     )
                 }
             }
 
-            item { SectionHeader("Quando l'auto si scollega") }
+            item { SectionHeader(stringResource(R.string.sec_on_disconnect)) }
             item {
                 SettingsGroup {
                     SwitchSetting(
-                        title = "Spegni l'hotspot",
-                        summary = "Disattiva l'hotspot quando l'auto si scollega",
+                        title = stringResource(R.string.disable_hotspot),
+                        summary = stringResource(R.string.disable_hotspot_desc),
                         icon = Icons.Rounded.LinkOff,
                         checked = s.disableOnDisconnect,
                         onChange = { v -> vm.update { it.copy(disableOnDisconnect = v) } }
                     )
                     ChoiceSliderSetting(
-                        title = "Ritardo spegnimento",
-                        summary = "Evita di spegnere l'hotspot per brevi soste o disconnessioni (es. riavvio dell'autoradio)",
+                        title = stringResource(R.string.disable_delay),
+                        summary = stringResource(R.string.disable_delay_desc),
                         icon = Icons.Rounded.TimerOff,
                         value = s.disableDelaySec,
                         choices = listOf(0, 10, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600),
@@ -116,17 +119,17 @@ fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> 
                         onChange = { v -> vm.update { it.copy(disableDelaySec = v) } }
                     )
                     SwitchSetting(
-                        title = "Spegni anche con altri dispositivi connessi",
-                        summary = if (s.disableWithClients) "L'hotspot si spegne comunque, anche se qualcuno lo sta usando"
-                        else "Se tablet o altri telefoni sono ancora connessi, l'hotspot resta acceso (letto dal riquadro Hotspot, serve l'accessibilità)",
+                        title = stringResource(R.string.disable_with_clients),
+                        summary = if (s.disableWithClients) stringResource(R.string.disable_with_clients_on)
+                        else stringResource(R.string.disable_with_clients_off),
                         icon = Icons.Rounded.Devices,
                         checked = s.disableWithClients,
                         enabled = s.disableOnDisconnect,
                         onChange = { v -> vm.update { it.copy(disableWithClients = v) } }
                     )
                     SwitchSetting(
-                        title = "Solo se acceso dall'app",
-                        summary = "Non spegnere un hotspot che hai attivato tu manualmente",
+                        title = stringResource(R.string.only_by_app),
+                        summary = stringResource(R.string.only_by_app_desc),
                         icon = Icons.Rounded.Shield,
                         checked = s.onlyDisableIfStartedByApp,
                         enabled = s.disableOnDisconnect,
@@ -135,44 +138,44 @@ fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> 
                 }
             }
 
-            item { SectionHeader("Affidabilità") }
+            item { SectionHeader(stringResource(R.string.sec_reliability)) }
             item {
                 SettingsGroup {
                     SwitchSetting(
-                        title = "Mantieni attivo",
-                        summary = "Riaccende l'hotspot se si spegne mentre sei in auto (per spegnerlo usa l'app, il riquadro rapido o la notifica)",
+                        title = stringResource(R.string.keep_alive),
+                        summary = stringResource(R.string.keep_alive_desc),
                         icon = Icons.Rounded.Wifi,
                         checked = s.watchdogEnabled,
                         onChange = { v -> vm.update { it.copy(watchdogEnabled = v) } }
                     )
                     SliderSetting(
-                        title = "Frequenza controllo",
+                        title = stringResource(R.string.check_interval),
                         icon = Icons.Rounded.History,
                         value = s.watchdogIntervalSec, range = 10..120, step = 10,
-                        format = { "ogni $it s" },
+                        format = { Graph.str(R.string.every_sec, it) },
                         enabled = s.watchdogEnabled,
                         onChange = { v -> vm.update { it.copy(watchdogIntervalSec = v) } }
                     )
                     SwitchSetting(
-                        title = "Usa l'accessibilità",
+                        title = stringResource(R.string.use_accessibility),
                         summary = when {
-                            !perms.accessibility -> "Servizio di accessibilità non attivo: tocca Permessi per abilitarlo"
-                            else -> "Preme il riquadro Hotspot nelle Impostazioni rapide quando il metodo diretto non è consentito"
+                            !perms.accessibility -> stringResource(R.string.accessibility_off_desc)
+                            else -> stringResource(R.string.accessibility_on_desc)
                         },
                         icon = Icons.Rounded.Accessibility,
                         checked = s.useAccessibilityFallback,
                         onChange = { v -> vm.update { it.copy(useAccessibilityFallback = v) } }
                     )
                     SwitchSetting(
-                        title = "Controlla all'avvio del telefono",
-                        summary = "Se l'auto è già collegata dopo un riavvio, attiva l'hotspot",
+                        title = stringResource(R.string.check_on_boot),
+                        summary = stringResource(R.string.check_on_boot_desc),
                         icon = Icons.Rounded.RestartAlt,
                         checked = s.checkOnBoot,
                         onChange = { v -> vm.update { it.copy(checkOnBoot = v) } }
                     )
                     LinkSetting(
-                        title = "Batteria senza restrizioni",
-                        summary = if (perms.battery) "Attivo: Android non bloccherà l'app" else "Consigliato: evita che Android blocchi l'app in background",
+                        title = stringResource(R.string.battery_unrestricted),
+                        summary = if (perms.battery) stringResource(R.string.battery_on) else stringResource(R.string.battery_off),
                         icon = Icons.Rounded.BatteryChargingFull,
                         onClick = { ctx.startSafely(SystemIntents.batteryOptimization(ctx), SystemIntents.appDetails(ctx)) },
                         trailing = { StatusIcon(perms.battery) }
@@ -180,79 +183,82 @@ fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> 
                 }
             }
 
-            item { SectionHeader("Notifiche e avvisi") }
+            item { SectionHeader(stringResource(R.string.sec_notifications)) }
             item {
                 SettingsGroup {
                     LinkSetting(
-                        title = "Suoni e vibrazione",
-                        summary = "Avvisi quando l'auto si collega o scollega e quando l'hotspot cambia stato",
+                        title = stringResource(R.string.sounds_vibration),
+                        summary = stringResource(R.string.sounds_vibration_desc),
                         icon = Icons.Rounded.Vibration,
                         onClick = onOpenFeedback
                     )
                     SwitchSetting(
-                        title = "Attivazione e spegnimento",
-                        summary = "Avvisa quando l'hotspot viene acceso o spento",
+                        title = stringResource(R.string.notify_actions),
+                        summary = stringResource(R.string.notify_actions_desc),
                         icon = Icons.Rounded.Notifications,
                         checked = s.notifyOnAction,
                         onChange = { v -> vm.update { it.copy(notifyOnAction = v) } }
                     )
                     SwitchSetting(
-                        title = "Errori",
-                        summary = "Avvisa se l'hotspot non può essere attivato",
+                        title = stringResource(R.string.notify_errors),
+                        summary = stringResource(R.string.notify_errors_desc),
                         icon = Icons.Rounded.ErrorOutline,
                         checked = s.notifyOnError,
                         onChange = { v -> vm.update { it.copy(notifyOnError = v) } }
                     )
                     LinkSetting(
-                        title = "Impostazioni notifiche di sistema",
+                        title = stringResource(R.string.system_notification_settings),
                         icon = Icons.Rounded.NotificationsActive,
                         onClick = { ctx.startSafely(SystemIntents.notificationSettings(ctx)) }
                     )
                 }
             }
 
-            item { SectionHeader("Aspetto") }
+            item { SectionHeader(stringResource(R.string.sec_appearance)) }
             item { AppearanceSettings(s) { transform -> vm.update(transform) } }
 
-            item { SectionHeader("Strumenti") }
+            item { SectionHeader(stringResource(R.string.sec_language)) }
+            item { LanguageSettings() }
+
+            item { SectionHeader(stringResource(R.string.sec_tools)) }
             item {
                 SettingsGroup {
                     LinkSetting(
-                        title = "Permessi e configurazione",
-                        summary = if (perms.allRecommendedOk) "Tutto pronto" else "Alcuni permessi mancano",
+                        title = stringResource(R.string.permissions_setup),
+                        summary = if (perms.allRecommendedOk) stringResource(R.string.all_set) else stringResource(R.string.some_missing),
                         icon = Icons.Rounded.Security,
                         onClick = onOpenSetup,
                         trailing = { StatusIcon(perms.allRecommendedOk) }
                     )
-                    LinkSetting(title = "Registro eventi", icon = Icons.Rounded.History, onClick = onOpenLog)
+                    LinkSetting(title = stringResource(R.string.event_log), icon = Icons.Rounded.History, onClick = onOpenLog)
                     LinkSetting(
-                        title = "Impostazioni hotspot di sistema",
-                        summary = "Nome rete, password, banda",
+                        title = stringResource(R.string.system_hotspot_settings),
+                        summary = stringResource(R.string.system_hotspot_settings_desc),
                         icon = Icons.Rounded.PowerSettingsNew,
                         onClick = { ctx.startSafely(SystemIntents.hotspotSettings(), SystemIntents.appDetails(ctx)) }
                     )
                 }
             }
 
-            item { SectionHeader("Informazioni") }
+            item { SectionHeader(stringResource(R.string.sec_about)) }
             item {
                 SettingsGroup {
                     LinkSetting(
-                        title = "Autospot",
-                        summary = "Versione ${BuildConfigInfo.versionName(ctx)}",
+                        title = stringResource(R.string.app_name),
+                        summary = stringResource(R.string.version, BuildConfigInfo.versionName(ctx)),
                         icon = Icons.Rounded.Info,
                         onClick = { ctx.startSafely(SystemIntents.appDetails(ctx)) }
                     )
                     LinkSetting(
-                        title = "Offrimi un caffè",
-                        summary = "Autospot è gratuito e open source: se ti è utile, puoi sostenerlo su Ko-fi",
+                        title = stringResource(R.string.donate),
+                        summary = stringResource(R.string.donate_desc),
                         icon = Icons.Rounded.Coffee,
                         onClick = { ctx.startSafely(SystemIntents.web(AppLinks.DONATE)) },
                         trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }
                     )
                     LinkSetting(
-                        title = "Codice sorgente",
-                        summary = "Licenza GPL-3.0 · ${AppLinks.SOURCE.removePrefix("https://")}",
+                        title = stringResource(R.string.source_code),
+                        summary = stringResource(R.string.source_code_desc, AppLinks.SOURCE.removePrefix("https://")),
                         icon = Icons.Rounded.Code,
                         onClick = { ctx.startSafely(SystemIntents.web(AppLinks.SOURCE)) },
                         trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }
@@ -268,7 +274,7 @@ fun StatusIcon(ok: Boolean) {
     val cs = MaterialTheme.colorScheme
     Icon(
         if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-        contentDescription = if (ok) "OK" else "Da configurare",
+        contentDescription = if (ok) stringResource(R.string.status_ok) else stringResource(R.string.status_todo),
         tint = if (ok) cs.primary else cs.error
     )
 }

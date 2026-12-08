@@ -1,5 +1,7 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -94,9 +96,9 @@ fun HomeScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             LargeTopAppBar(
-                title = { Text("Autospot") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = onOpenLog) { Icon(Icons.Rounded.History, "Registro eventi") }
+                    IconButton(onClick = onOpenLog) { Icon(Icons.Rounded.History, stringResource(R.string.event_log)) }
                 },
                 scrollBehavior = scroll,
             )
@@ -125,7 +127,7 @@ fun HomeScreen(
                     onEnabledChange = { v -> vm.update { it.copy(automationEnabled = v) } },
                     service = service,
                     targetNames = when {
-                        settings.anyDevice -> listOf("Qualsiasi dispositivo Bluetooth")
+                        settings.anyDevice -> listOf(stringResource(R.string.any_bt_device))
                         else -> settings.targetDevices.map { settings.targetNames[it] ?: it }
                     },
                     onOpenDevices = onOpenDevices,
@@ -136,15 +138,15 @@ fun HomeScreen(
                     Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Attività recente", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onOpenLog) { Text("Vedi tutto") }
+                    Text(stringResource(R.string.recent_activity), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onOpenLog) { Text(stringResource(R.string.see_all)) }
                 }
             }
             item {
                 SettingsGroup {
                     if (events.isEmpty()) {
                         Text(
-                            "Nessun evento. Quando ti colleghi all'auto vedrai qui cosa succede.",
+                            stringResource(R.string.no_events_home),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(20.dp)
@@ -172,15 +174,15 @@ private fun SetupBanner(onOpenSetup: () -> Unit) {
             Icon(Icons.Rounded.Warning, null)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("Configurazione incompleta", style = MaterialTheme.typography.titleMedium)
-                Text("Servono alcuni permessi per attivare l'hotspot in automatico.", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.setup_incomplete), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.setup_incomplete_text), style = MaterialTheme.typography.bodyMedium)
             }
         }
         Button(
             onClick = onOpenSetup,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).align(Alignment.End),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
-        ) { Text("Configura") }
+        ) { Text(stringResource(R.string.configure)) }
     }
 }
 
@@ -218,9 +220,9 @@ private fun HotspotHero(on: Boolean, unknown: Boolean, busy: Boolean, service: S
             Spacer(Modifier.height(20.dp))
             Text(
                 when {
-                    unknown -> "Stato hotspot sconosciuto"
-                    on -> "Hotspot attivo"
-                    else -> "Hotspot spento"
+                    unknown -> stringResource(R.string.hotspot_unknown)
+                    on -> stringResource(R.string.hotspot_on)
+                    else -> stringResource(R.string.hotspot_off)
                 },
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center
@@ -235,11 +237,11 @@ private fun HotspotHero(on: Boolean, unknown: Boolean, busy: Boolean, service: S
             Spacer(Modifier.height(24.dp))
             if (on) {
                 FilledTonalButton(onClick = onToggle, enabled = !busy, modifier = Modifier.height(56.dp).width(200.dp)) {
-                    ButtonContent(busy, "Spegni")
+                    ButtonContent(busy, stringResource(R.string.turn_off))
                 }
             } else {
                 Button(onClick = onToggle, enabled = !busy, modifier = Modifier.height(56.dp).width(200.dp)) {
-                    ButtonContent(busy, "Attiva ora")
+                    ButtonContent(busy, stringResource(R.string.turn_on_now))
                 }
             }
         }
@@ -263,15 +265,15 @@ private fun phaseText(service: ServiceState, on: Boolean): String {
     val remaining = ((service.scheduledAt - now) / 1000).coerceAtLeast(0).toInt()
     val devices = service.devices.values.joinToString()
     return when {
-        !service.running -> if (on) "Attivato manualmente o da un'altra app" else "In attesa della connessione all'auto"
-        service.phase == Phase.WAITING_ENABLE -> "Collegato a $devices · attivazione tra ${formatSeconds(remaining)}"
-        service.phase == Phase.ENABLING -> "Collegato a $devices · attivazione in corso…"
-        service.phase == Phase.WAITING_DISABLE -> "Auto scollegata · spegnimento tra ${formatSeconds(remaining)}"
-        service.phase == Phase.DISABLING -> "Spegnimento in corso…"
-        service.phase == Phase.PAUSED -> "Collegato a $devices · automazione in pausa"
-        service.phase == Phase.WAITING_UNLOCK -> "Sblocca il telefono per completare l'operazione"
-        devices.isEmpty() -> "Verifica della connessione…"
-        else -> "Collegato a $devices"
+        !service.running -> if (on) stringResource(R.string.phase_manual) else stringResource(R.string.phase_waiting)
+        service.phase == Phase.WAITING_ENABLE -> stringResource(R.string.phase_waiting_enable, devices, formatSeconds(remaining))
+        service.phase == Phase.ENABLING -> stringResource(R.string.phase_enabling, devices)
+        service.phase == Phase.WAITING_DISABLE -> stringResource(R.string.phase_waiting_disable, formatSeconds(remaining))
+        service.phase == Phase.DISABLING -> stringResource(R.string.phase_disabling)
+        service.phase == Phase.PAUSED -> stringResource(R.string.notif_paused, devices)
+        service.phase == Phase.WAITING_UNLOCK -> stringResource(R.string.phase_unlock)
+        devices.isEmpty() -> stringResource(R.string.phase_checking)
+        else -> stringResource(R.string.log_connected, devices)
     }
 }
 
@@ -288,8 +290,8 @@ private fun AutomationCard(
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { IconBadge(Icons.Rounded.DirectionsCar, cs.tertiaryContainer, cs.onTertiaryContainer) },
-            headlineContent = { Text("Automazione", style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text(if (enabled) "Attiva l'hotspot quando ti colleghi all'auto" else "Disattivata") },
+            headlineContent = { Text(stringResource(R.string.automation), style = MaterialTheme.typography.titleMedium) },
+            supportingContent = { Text(if (enabled) stringResource(R.string.automation_on_desc) else stringResource(R.string.disabled)) },
             trailingContent = { Switch(checked = enabled, onCheckedChange = onEnabledChange) },
         )
         Row(
@@ -297,15 +299,15 @@ private fun AutomationCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             when {
-                !enabled -> StatusPill("In pausa", cs.surfaceContainerHighest, cs.onSurfaceVariant, Icons.Rounded.PauseCircle)
-                service.devices.isNotEmpty() -> StatusPill("Collegato", cs.primary, cs.onPrimary, Icons.Rounded.BluetoothConnected)
-                service.phase == Phase.WAITING_DISABLE -> StatusPill("Spegnimento programmato", cs.tertiaryContainer, cs.onTertiaryContainer, Icons.Rounded.Timer)
-                else -> StatusPill("In ascolto", cs.secondaryContainer, cs.onSecondaryContainer, Icons.Rounded.Bluetooth)
+                !enabled -> StatusPill(stringResource(R.string.pill_paused), cs.surfaceContainerHighest, cs.onSurfaceVariant, Icons.Rounded.PauseCircle)
+                service.devices.isNotEmpty() -> StatusPill(stringResource(R.string.pill_connected), cs.primary, cs.onPrimary, Icons.Rounded.BluetoothConnected)
+                service.phase == Phase.WAITING_DISABLE -> StatusPill(stringResource(R.string.pill_scheduled_off), cs.tertiaryContainer, cs.onTertiaryContainer, Icons.Rounded.Timer)
+                else -> StatusPill(stringResource(R.string.pill_listening), cs.secondaryContainer, cs.onSecondaryContainer, Icons.Rounded.Bluetooth)
             }
         }
         LinkSetting(
-            title = if (targetNames.isEmpty()) "Scegli la tua auto" else targetNames.joinToString(),
-            summary = if (targetNames.isEmpty()) "Nessun dispositivo selezionato" else "Dispositivi che attivano l'hotspot",
+            title = if (targetNames.isEmpty()) stringResource(R.string.choose_car) else targetNames.joinToString(),
+            summary = if (targetNames.isEmpty()) stringResource(R.string.no_device_selected) else stringResource(R.string.trigger_devices),
             icon = Icons.Rounded.Bluetooth,
             onClick = onOpenDevices,
         )

@@ -18,4 +18,4 @@
 
 <p><b>Privacy</b>: no ads, no tracking, no Internet access.</p>
 
-<p>The user interface is currently in Italian only.</p>
+<p>Available in English and Italian, with per-app language selection. Want Autospot in your language? Translating only needs a GitHub account and a browser: see TRANSLATING.md in the source repository.</p>

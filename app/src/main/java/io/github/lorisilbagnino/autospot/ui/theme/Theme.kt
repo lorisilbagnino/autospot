@@ -1,5 +1,8 @@
 package io.github.lorisilbagnino.autospot.ui.theme
 
+import androidx.annotation.StringRes
+import io.github.lorisilbagnino.autospot.Graph
+import io.github.lorisilbagnino.autospot.R
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -16,28 +19,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** Famiglia di colori: colore standard e sue sfumature (ARGB). */
-data class AccentFamily(val name: String, val base: Int, val variants: List<Pair<String, Int>>)
+data class AccentFamily(val id: String, @StringRes val name: Int, val base: Int, val variants: List<Pair<Int, Int>>)
 
 object Accents {
     private val bases = listOf(
-        "Rosso" to 0xFFE53935,
-        "Arancione" to 0xFFFB8C00,
-        "Giallo" to 0xFFFDD835,
-        "Verde" to 0xFF43A047,
-        "Verde acqua" to 0xFF00897B,
-        "Azzurro" to 0xFF039BE5,
-        "Blu" to 0xFF1E5EE5,
-        "Indaco" to 0xFF3949AB,
-        "Viola" to 0xFF8E24AA,
-        "Rosa" to 0xFFD81B60,
-        "Marrone" to 0xFF795548,
-        "Grigio" to 0xFF757575,
+        Triple("red", R.string.color_red, 0xFFE53935),
+        Triple("orange", R.string.color_orange, 0xFFFB8C00),
+        Triple("yellow", R.string.color_yellow, 0xFFFDD835),
+        Triple("green", R.string.color_green, 0xFF43A047),
+        Triple("teal", R.string.color_teal, 0xFF00897B),
+        Triple("light_blue", R.string.color_light_blue, 0xFF039BE5),
+        Triple("blue", R.string.color_blue, 0xFF1E5EE5),
+        Triple("indigo", R.string.color_indigo, 0xFF3949AB),
+        Triple("purple", R.string.color_purple, 0xFF8E24AA),
+        Triple("pink", R.string.color_pink, 0xFFD81B60),
+        Triple("brown", R.string.color_brown, 0xFF795548),
+        Triple("grey", R.string.color_grey, 0xFF757575),
     )
 
     val families: List<AccentFamily> by lazy {
-        bases.map { (name, hex) ->
+        bases.map { (id, name, hex) ->
             val base = hex.toInt()
-            AccentFamily(name, base, SeedScheme.variants(Color(base)).map { (n, c) -> n to c.toArgb() })
+            AccentFamily(id, name, base, SeedScheme.variants(Color(base)).map { (n, c) -> n to c.toArgb() })
         }
     }
 
@@ -45,8 +48,9 @@ object Accents {
         families.firstOrNull { f -> f.base == argb || f.variants.any { it.second == argb } }
 
     fun describe(argb: Int): String? = familyOf(argb)?.let { f ->
-        val v = f.variants.firstOrNull { it.second == argb }?.first ?: "Standard"
-        if (v == "Standard") f.name else "${f.name} · ${v.lowercase()}"
+        val v = f.variants.firstOrNull { it.second == argb }?.first ?: R.string.shade_standard
+        if (v == R.string.shade_standard) Graph.str(f.name)
+        else Graph.str(R.string.color_with_shade, Graph.str(f.name), Graph.str(v).lowercase())
     }
 }
 

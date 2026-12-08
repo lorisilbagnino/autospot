@@ -1,5 +1,8 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import io.github.lorisilbagnino.autospot.Graph
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -93,8 +96,8 @@ fun FeedbackScreen(vm: MainViewModel, onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
-                title = { Text("Suoni e vibrazione") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Indietro") } },
+                title = { Text(stringResource(R.string.sounds_vibration)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
                 scrollBehavior = scroll
             )
         }
@@ -103,21 +106,21 @@ fun FeedbackScreen(vm: MainViewModel, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
-            item { SectionHeader("Generali") }
+            item { SectionHeader(stringResource(R.string.sec_general)) }
             item {
                 SettingsGroup {
                     SliderSetting(
-                        title = "Intensità dei suoni",
+                        title = stringResource(R.string.sound_intensity),
                         icon = Icons.AutoMirrored.Rounded.VolumeUp,
                         value = s.feedbackGlobal.volume, range = 0..100, step = 5,
-                        format = { "$it%" },
+                        format = { Graph.str(R.string.percent, it) },
                         onChange = { v -> vm.update { it.copy(feedbackGlobal = it.feedbackGlobal.copy(volume = v)) } }
                     )
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = { IconBadge(Icons.Rounded.Speaker) },
-                        headlineContent = { Text("Canale audio") },
-                        supportingContent = { Text(s.feedbackGlobal.channel.description) },
+                        headlineContent = { Text(stringResource(R.string.audio_channel)) },
+                        supportingContent = { Text(stringResource(s.feedbackGlobal.channel.description)) },
                     )
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                         AudioChannel.entries.forEachIndexed { i, ch ->
@@ -125,29 +128,29 @@ fun FeedbackScreen(vm: MainViewModel, onBack: () -> Unit) {
                                 selected = s.feedbackGlobal.channel == ch,
                                 onClick = { vm.update { it.copy(feedbackGlobal = it.feedbackGlobal.copy(channel = ch)) } },
                                 shape = SegmentedButtonDefaults.itemShape(i, AudioChannel.entries.size),
-                            ) { Text(ch.title, maxLines = 1) }
+                            ) { Text(stringResource(ch.title), maxLines = 1) }
                         }
                     }
                     SwitchSetting(
-                        title = "Volume minimo garantito",
+                        title = stringResource(R.string.min_volume_title),
                         summary = if (s.feedbackGlobal.channel == AudioChannel.NOTIFICATION)
-                            "Se il volume del canale è troppo basso lo alza solo durante l'avviso. In silenzioso il canale Notifiche resta muto: scegli Sveglia o Multimediale"
-                        else "Se il volume del canale è al minimo o troppo basso, lo alza solo durante l'avviso e poi lo ripristina",
+                            stringResource(R.string.min_volume_desc_notif)
+                        else stringResource(R.string.min_volume_desc),
                         icon = Icons.AutoMirrored.Rounded.VolumeDown,
                         checked = s.feedbackGlobal.minVolumeEnabled,
                         onChange = { v -> vm.update { it.copy(feedbackGlobal = it.feedbackGlobal.copy(minVolumeEnabled = v)) } }
                     )
                     if (s.feedbackGlobal.minVolumeEnabled) {
                         SliderSetting(
-                            title = "Volume minimo",
+                            title = stringResource(R.string.min_volume),
                             value = s.feedbackGlobal.minVolume, range = 10..100, step = 10,
-                            format = { "$it%" },
+                            format = { Graph.str(R.string.percent, it) },
                             onChange = { v -> vm.update { it.copy(feedbackGlobal = it.feedbackGlobal.copy(minVolume = v)) } }
                         )
                     }
                     SwitchSetting(
-                        title = "Avvisi hotspot solo se immediati",
-                        summary = "Niente avviso se l'hotspot si accende o si spegne dopo un ritardo (eviterebbe suoni fuori contesto)",
+                        title = stringResource(R.string.only_immediate),
+                        summary = stringResource(R.string.only_immediate_desc),
                         icon = Icons.Rounded.Timer,
                         checked = s.feedbackGlobal.hotspotOnlyImmediate,
                         onChange = { v -> vm.update { it.copy(feedbackGlobal = it.feedbackGlobal.copy(hotspotOnlyImmediate = v)) } }
@@ -155,7 +158,7 @@ fun FeedbackScreen(vm: MainViewModel, onBack: () -> Unit) {
                 }
             }
             FeedbackEvent.entries.forEach { event ->
-                item { SectionHeader(event.title) }
+                item { SectionHeader(stringResource(event.title)) }
                 item { EventCard(event, s) { f -> updateEvent(event, f) } }
             }
         }
@@ -185,8 +188,8 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
 
     SettingsGroup {
         SwitchSetting(
-            title = "Avviso attivo",
-            summary = event.description,
+            title = stringResource(R.string.alert_enabled),
+            summary = stringResource(event.description),
             icon = event.icon(),
             checked = cfg.enabled,
             onChange = { v -> onUpdate { it.copy(enabled = v) } }
@@ -198,34 +201,34 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
                 leadingContent = { Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.tertiary) },
                 headlineContent = {
                     Text(
-                        "In pausa: è impostato un ritardo. Disattiva \"Avvisi hotspot solo se immediati\" per sentirlo comunque.",
+                        stringResource(R.string.alert_muted_delay),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
             )
         }
         LinkSetting(
-            title = "Vibrazione",
+            title = stringResource(R.string.vibration),
             summary = VibrationPresets.label(cfg.vibration, cfg),
             icon = Icons.Rounded.Vibration,
             onClick = { vibDialog = true }
         )
         if (cfg.vibration == VibrationPresets.CUSTOM) {
             SliderSetting(
-                title = "Numero di impulsi",
+                title = stringResource(R.string.pulses),
                 value = cfg.customPulses, range = 1..8, step = 1,
                 format = { "$it" },
                 onChange = { v -> onUpdate { it.copy(customPulses = v) } }
             )
             SliderSetting(
-                title = "Durata di ogni impulso",
+                title = stringResource(R.string.pulse_length),
                 value = cfg.customPulseMs, range = 40..1000, step = 20,
-                format = { "$it ms" },
+                format = { Graph.str(R.string.duration_ms, it) },
                 onChange = { v -> onUpdate { it.copy(customPulseMs = v) } }
             )
         }
         LinkSetting(
-            title = "Suono",
+            title = stringResource(R.string.sound),
             summary = soundLabel(ctx, cfg.sound),
             icon = Icons.Rounded.MusicNote,
             onClick = { soundDialog = true }
@@ -233,7 +236,7 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { IconBadge(Icons.Rounded.Repeat) },
-            headlineContent = { Text("Ripetizioni") },
+            headlineContent = { Text(stringResource(R.string.repetitions)) },
             trailingContent = {
                 SingleChoiceSegmentedButtonRow(Modifier.width(156.dp)) {
                     (1..3).forEach { n ->
@@ -251,17 +254,17 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
             FilledTonalButton(onClick = { FeedbackPlayer.launch(ctx, cfg, s.feedbackGlobal) }) {
                 Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Prova")
+                Text(stringResource(R.string.test))
             }
         }
     }
 
     if (vibDialog) {
-        val options = listOf(VibrationPresets.NONE to "Nessuna") +
-            VibrationPresets.all.map { it.id to it.name } +
-            (VibrationPresets.CUSTOM to "Personalizzata")
+        val options = listOf(VibrationPresets.NONE to stringResource(R.string.none_f)) +
+            VibrationPresets.all.map { it.id to stringResource(it.name) } +
+            (VibrationPresets.CUSTOM to stringResource(R.string.vib_custom))
         ChoiceDialog(
-            title = "Vibrazione",
+            title = stringResource(R.string.vibration),
             options = options,
             selected = cfg.vibration,
             onPreview = { id -> FeedbackPlayer.vibrate(ctx, cfg.copy(vibration = id), s.feedbackGlobal) },
@@ -271,11 +274,11 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
     }
     if (soundDialog) {
         val system = SoundPreset.isSystemUri(cfg.sound)
-        val options = listOf(SoundPreset.NONE to "Nessuno") +
-            SoundPresets.all.map { it.id to it.name } +
-            ((if (system) cfg.sound else SYSTEM_PICK) to (if (system) soundLabel(ctx, cfg.sound) else "Suono di sistema…"))
+        val options = listOf(SoundPreset.NONE to stringResource(R.string.none_m)) +
+            SoundPresets.all.map { it.id to stringResource(it.name) } +
+            ((if (system) cfg.sound else SYSTEM_PICK) to (if (system) soundLabel(ctx, cfg.sound) else stringResource(R.string.system_sound_pick)))
         ChoiceDialog(
-            title = "Suono",
+            title = stringResource(R.string.sound),
             options = options,
             selected = cfg.sound,
             onPreview = { id ->
@@ -291,7 +294,7 @@ private fun EventCard(event: FeedbackEvent, s: AppSettings, onUpdate: ((EventFee
                 TextButton(onClick = { soundDialog = false; picker.launch(ringtonePicker(cfg.sound)) }) {
                     Icon(Icons.Rounded.LibraryMusic, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Scegli dai suoni di sistema")
+                    Text(stringResource(R.string.pick_system_sound))
                 }
             }
         )
@@ -302,17 +305,17 @@ private const val SYSTEM_PICK = "__system_pick__"
 
 private fun ringtonePicker(current: String) = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
     putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION or RingtoneManager.TYPE_ALARM)
-    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Suono avviso")
+    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, Graph.str(R.string.alert_sound))
     putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
     putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
     if (SoundPreset.isSystemUri(current)) putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(current))
 }
 
 private fun soundLabel(ctx: Context, sound: String): String = when {
-    sound == SoundPreset.NONE -> "Nessuno"
+    sound == SoundPreset.NONE -> Graph.str(R.string.none_m)
     SoundPreset.isSystemUri(sound) ->
-        runCatching { RingtoneManager.getRingtone(ctx, Uri.parse(sound))?.getTitle(ctx) }.getOrNull() ?: "Suono di sistema"
-    else -> SoundPresets.byId(sound)?.name ?: "Nessuno"
+        runCatching { RingtoneManager.getRingtone(ctx, Uri.parse(sound))?.getTitle(ctx) }.getOrNull() ?: Graph.str(R.string.system_sound)
+    else -> SoundPresets.byId(sound)?.let { Graph.str(it.name) } ?: Graph.str(R.string.none_m)
 }
 
 private fun FeedbackEvent.icon(): ImageVector = when (this) {
@@ -351,7 +354,7 @@ private fun ChoiceDialog(
                 if (extra != null) item { extra() }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(current) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        confirmButton = { TextButton(onClick = { onConfirm(current) }) { Text(stringResource(android.R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
 }

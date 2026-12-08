@@ -1,5 +1,8 @@
 package io.github.lorisilbagnino.autospot.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import io.github.lorisilbagnino.autospot.R
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -107,10 +110,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Tab(val route: String, val label: String, val selected: ImageVector, val unselected: ImageVector) {
-    HOME("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    DEVICES("devices", "Dispositivi", Icons.Rounded.Bluetooth, Icons.Outlined.Bluetooth),
-    SETTINGS("settings", "Impostazioni", Icons.Rounded.Settings, Icons.Outlined.Settings),
+private enum class Tab(val route: String, @StringRes val label: Int, val selected: ImageVector, val unselected: ImageVector) {
+    HOME("home", R.string.tab_home, Icons.Rounded.Home, Icons.Outlined.Home),
+    DEVICES("devices", R.string.tab_devices, Icons.Rounded.Bluetooth, Icons.Outlined.Bluetooth),
+    SETTINGS("settings", R.string.tab_settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
 }
 
 @Composable
@@ -143,7 +146,7 @@ private fun AppNavigation(vm: MainViewModel, startOnSetup: Boolean) {
                             selected = sel,
                             onClick = { goTab(tab) },
                             icon = { Icon(if (sel) tab.selected else tab.unselected, null) },
-                            label = { Text(tab.label) }
+                            label = { Text(stringResource(tab.label)) }
                         )
                     }
                 }

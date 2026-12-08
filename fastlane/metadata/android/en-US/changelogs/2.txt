@@ -1,0 +1,4 @@
+• English is now the default language; Italian is used automatically on Italian phones
+• Choose the app language in Settings › Language (Android 13+)
+• "Help translate": translating Autospot only needs a GitHub account and a browser
+• Fixed a crash on Android 12 when playing vibrations

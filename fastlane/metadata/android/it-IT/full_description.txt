@@ -18,4 +18,4 @@
 
 <p><b>Privacy</b>: nessuna pubblicità, nessun tracciamento, nessun accesso a Internet.</p>
 
-<p>Interfaccia in italiano.</p>
+<p>Disponibile in italiano e inglese, con lingua selezionabile per l'app. Vuoi Autospot nella tua lingua? Per tradurre bastano un account GitHub e il browser: vedi TRANSLATING.md nel repository del codice.</p>

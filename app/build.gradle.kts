@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.lorisilbagnino.autospot"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     // Firma di release letta da keystore.properties (escluso dal repository).
@@ -60,6 +60,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    // Elenco lingue generato dalle cartelle values-xx: ogni nuova traduzione compare da sola
+    // nel selettore dell'app e in Impostazioni di sistema › App › Lingua (Android 13+).
+    androidResources {
+        generateLocaleConfig = true
     }
 }
 

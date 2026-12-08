@@ -1,5 +1,7 @@
 package io.github.lorisilbagnino.autospot.hotspot
 
+import io.github.lorisilbagnino.autospot.R
+import io.github.lorisilbagnino.autospot.Graph
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.provider.Settings
@@ -75,7 +77,7 @@ object HotspotController {
     suspend fun startViaApi(context: Context): HotspotResult = withContext(Dispatchers.Main) {
         try {
             val tm = context.applicationContext.getSystemService("tethering")
-                ?: return@withContext HotspotResult.Error(ERR_REFLECTION, "TetheringManager non disponibile")
+                ?: return@withContext HotspotResult.Error(ERR_REFLECTION, Graph.str(R.string.err_no_tethering_manager))
             val tmClass = Class.forName("android.net.TetheringManager")
             val reqClass = Class.forName("android.net.TetheringManager\$TetheringRequest")
             val builderClass = Class.forName("android.net.TetheringManager\$TetheringRequest\$Builder")
@@ -90,7 +92,7 @@ object HotspotController {
             ) { proxy, method, args ->
                 when (method.name) {
                     "onTetheringStarted" -> {
-                        result.complete(HotspotResult.Ok("API di sistema")); null
+                        result.complete(HotspotResult.Ok(Graph.str(R.string.method_api))); null
                     }
                     "onTetheringFailed" -> {
                         val code = (args?.getOrNull(0) as? Int) ?: -1
@@ -107,7 +109,7 @@ object HotspotController {
                 .invoke(tm, request, executor, callback)
 
             withTimeoutOrNull(12_000) { result.await() }
-                ?: HotspotResult.Error(ERR_TIMEOUT, "Nessuna risposta dal sistema")
+                ?: HotspotResult.Error(ERR_TIMEOUT, Graph.str(R.string.err_timeout))
         } catch (e: InvocationTargetException) {
             HotspotResult.Error(ERR_REFLECTION, e.targetException?.toString() ?: e.toString())
         } catch (t: Throwable) {
@@ -118,11 +120,11 @@ object HotspotController {
     suspend fun stopViaApi(context: Context): HotspotResult = withContext(Dispatchers.Main) {
         try {
             val tm = context.applicationContext.getSystemService("tethering")
-                ?: return@withContext HotspotResult.Error(ERR_REFLECTION, "TetheringManager non disponibile")
+                ?: return@withContext HotspotResult.Error(ERR_REFLECTION, Graph.str(R.string.err_no_tethering_manager))
             Class.forName("android.net.TetheringManager")
                 .getMethod("stopTethering", Int::class.javaPrimitiveType)
                 .invoke(tm, TETHERING_WIFI)
-            HotspotResult.Ok("API di sistema")
+            HotspotResult.Ok(Graph.str(R.string.method_api))
         } catch (e: InvocationTargetException) {
             HotspotResult.Error(ERR_REFLECTION, e.targetException?.toString() ?: e.toString())
         } catch (t: Throwable) {
@@ -174,44 +176,44 @@ object HotspotController {
             // stopTethering non segnala i rifiuti: attesa breve, poi si passa all'accessibilità
             when (awaitState(context, enable, if (enable) 10_000 else 3_000)) {
                 true, null -> return api
-                false -> error = HotspotResult.Error(-4, if (enable) "L'hotspot non si è acceso" else "L'hotspot non si è spento")
+                false -> error = HotspotResult.Error(-4, if (enable) Graph.str(R.string.err_not_turned_on) else Graph.str(R.string.err_not_turned_off))
             }
         }
         if (allowAccessibility && HotspotAccessibilityService.isRunning) {
             return accessibility(context, enable, keepIfClients = false, apiError = error)
         }
-        return error ?: HotspotResult.Error(-1, "Errore sconosciuto")
+        return error ?: HotspotResult.Error(-1, Graph.str(R.string.error_unknown))
     }
 
     private suspend fun accessibility(context: Context, enable: Boolean, keepIfClients: Boolean, apiError: HotspotResult.Error?): HotspotResult =
             when (HotspotAccessibilityService.setHotspot(enable, keepIfClients)) {
                 HotspotAccessibilityService.AccessibilityResult.OK -> {
                     awaitState(context, enable, 6_000)
-                    HotspotResult.Ok("accessibilità")
+                    HotspotResult.Ok(Graph.str(R.string.method_accessibility))
                 }
                 HotspotAccessibilityService.AccessibilityResult.LOCKED ->
-                    HotspotResult.Error(ERR_LOCKED, "Telefono bloccato: il riquadro Hotspot non è utilizzabile")
+                    HotspotResult.Error(ERR_LOCKED, Graph.str(R.string.err_locked))
                 HotspotAccessibilityService.AccessibilityResult.CLIENTS_CONNECTED -> {
                     val n = HotspotAccessibilityService.lastClientCount
-                    HotspotResult.Error(ERR_CLIENTS, if (n == 1) "1 dispositivo ancora connesso" else "$n dispositivi ancora connessi")
+                    HotspotResult.Error(ERR_CLIENTS, Graph.plural(R.plurals.clients_still_connected, n, n))
                 }
-                else -> HotspotResult.Error(-5, apiError?.let { "${it.message}; " }.orEmpty() + "riquadro \"Hotspot\" non trovato nelle Impostazioni rapide")
+                else -> HotspotResult.Error(-5, apiError?.let { "${it.message}; " }.orEmpty() + Graph.str(R.string.err_tile_not_found))
             }
 
     fun describeError(code: Int): String = when (code) {
-        0 -> "Nessun errore"
-        2 -> "Servizio di tethering non disponibile"
-        3 -> "Tethering non supportato"
-        4 -> "Interfaccia non disponibile"
-        5 -> "Errore interno del sistema"
-        6, 7, 10 -> "Errore di configurazione dell'interfaccia"
-        8, 9 -> "Errore di inoltro IP"
-        11 -> "Provisioning dell'operatore fallito"
-        12 -> "Errore del server DHCP"
-        13 -> "Verifica dell'operatore non riuscita"
-        ERR_NO_PERMISSION -> "Android non consente il metodo diretto su questo telefono: attiva il servizio di accessibilità di Autospot"
-        15 -> "Accesso al tethering negato"
-        ERR_TIMEOUT -> "Nessuna risposta dal sistema"
-        else -> "Errore $code"
+        0 -> Graph.str(R.string.tether_err_0)
+        2 -> Graph.str(R.string.tether_err_2)
+        3 -> Graph.str(R.string.tether_err_3)
+        4 -> Graph.str(R.string.tether_err_4)
+        5 -> Graph.str(R.string.tether_err_5)
+        6, 7, 10 -> Graph.str(R.string.tether_err_iface)
+        8, 9 -> Graph.str(R.string.tether_err_fwd)
+        11 -> Graph.str(R.string.tether_err_11)
+        12 -> Graph.str(R.string.tether_err_12)
+        13 -> Graph.str(R.string.tether_err_13)
+        ERR_NO_PERMISSION -> Graph.str(R.string.tether_err_14)
+        15 -> Graph.str(R.string.tether_err_15)
+        ERR_TIMEOUT -> Graph.str(R.string.err_timeout)
+        else -> Graph.str(R.string.tether_err_other, code)
     }
 }

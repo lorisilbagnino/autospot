@@ -1,0 +1,4 @@
+• L'inglese è la lingua predefinita; sui telefoni in italiano l'app è in italiano
+• Scegli la lingua dell'app in Impostazioni › Lingua (Android 13+)
+• "Aiuta a tradurre": per tradurre Autospot bastano un account GitHub e il browser
+• Corretto un crash su Android 12 durante le vibrazioni

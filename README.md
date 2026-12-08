@@ -1,79 +1,102 @@
-<p align="center"><img src="fastlane/metadata/android/it-IT/images/icon.png" width="112" alt="Autospot"></p>
+<p align="center"><img src="fastlane/metadata/android/en-US/images/icon.png" width="112" alt="Autospot"></p>
 
 <h1 align="center">Autospot</h1>
 
 <p align="center">
-Accende l'hotspot del telefono quando ti colleghi al Bluetooth dell'auto, e lo spegne quando scendi.<br>
-<i>Turns on your phone's hotspot when you connect to your car's Bluetooth, and off when you leave.</i>
+Turns on your phone's hotspot when you connect to your car's Bluetooth, and off when you leave.
 </p>
 
 <p align="center">
-<a href="https://ko-fi.com/lorisilbagnino"><img src="https://img.shields.io/badge/Ko--fi-Offrimi%20un%20caff%C3%A8-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/licenza-GPL--3.0-blue" alt="GPL-3.0"></a>
+<a href="https://github.com/lorisilbagnino/autospot/releases/latest"><img src="https://img.shields.io/github/v/release/lorisilbagnino/autospot" alt="Release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
+<a href="TRANSLATING.md"><img src="https://img.shields.io/badge/translations-welcome-brightgreen" alt="Translations welcome"></a>
+<a href="https://ko-fi.com/lorisilbagnino"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
 </p>
 
-Pensata per le autoradio Android che non hanno una SIM: il telefono fa da ponte verso Internet senza dover ricordare di attivare l'hotspot a ogni viaggio.
+Made for Android head units without a SIM: the phone becomes their Internet connection, and you never have to remember to turn on the hotspot again.
 
-## Funzioni
+## Features
 
-- Dispositivi Bluetooth che attivano l'hotspot a scelta (o qualsiasi dispositivo)
-- Ritardo di attivazione, tentativi multipli, verifica dello stato reale
-- Spegnimento alla disconnessione con ritardo fino a 60 minuti
-- "Mantieni attivo": riaccende l'hotspot se si spegne mentre sei in auto
-- Funziona a telefono bloccato e in Doze (allarmi esatti di sistema), riprova allo sblocco se serve
-- Suoni e vibrazioni personalizzabili per collegamento, scollegamento (promemoria per il telefono) e hotspot
-- Riquadro Impostazioni rapide, notifica con conto alla rovescia, registro eventi
-- Material 3: colori dinamici, tema chiaro/scuro, colore d'accento con sfumature
-- Nessuna pubblicità, nessun tracciamento, nessun permesso Internet
+- Choose which Bluetooth devices turn on the hotspot (or any device)
+- Activation delay, retries and verification of the real hotspot state
+- Turn off on disconnect with a delay of up to 60 minutes; optionally keep it on while other devices are still connected
+- "Keep alive": turns the hotspot back on if it switches off while you are in the car
+- Works with the phone locked and in Doze (exact alarms), retries on unlock when needed
+- Customizable sounds and vibrations for connect, disconnect (a reminder not to leave your phone in the car) and hotspot state, with selectable audio channel and guaranteed minimum volume
+- Quick Settings tile, countdown notification, event log
+- Material 3: dynamic colors, light/dark theme, accent color with shades
+- English and Italian, with per-app language selection; [more languages welcome](TRANSLATING.md)
+- No ads, no tracking, no Internet permission
 
-## Come accende l'hotspot
+## Install
 
-Android non ha un'API pubblica per l'hotspot. Autospot usa, in ordine:
+- **GitHub**: download the APK from [Releases](https://github.com/lorisilbagnino/autospot/releases/latest), or add `https://github.com/lorisilbagnino/autospot` to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically.
+- **F-Droid**: [submission in progress](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61124).
 
-1. **API di sistema** `TetheringManager#startTethering`, concessa alle app con il permesso *Modifica impostazioni di sistema* (rifiutata su Android 16/17 o se l'operatore richiede una verifica);
-2. **Servizio di accessibilità**: apre le Impostazioni rapide e preme il riquadro *Hotspot* (deve essere presente nella tendina); in alternativa la pagina Hotspot delle Impostazioni. Legge lo schermo solo durante l'operazione e solo in System UI / Impostazioni.
+Requires Android 12 or later. The **Hotspot** tile must be present in Quick Settings.
 
-## Compilare
+## How it turns on the hotspot
 
-Requisiti: JDK 17+ e Android SDK (platform 35).
+Android has no public API for apps to enable the hotspot. Autospot uses, in order:
+
+1. **System API** `TetheringManager#startTethering`, allowed for apps holding *Modify system settings* (rejected on Android 16/17 or when the carrier requires an entitlement check);
+2. **Accessibility service**: opens Quick Settings and taps the *Hotspot* tile, or the switch in the Hotspot settings page. It only reads the screen during this operation and only in System UI / Settings. Reading the tile also tells how many devices are connected to the hotspot.
+
+## Translate
+
+Autospot in your language? You only need a GitHub account and a browser: see **[TRANSLATING.md](TRANSLATING.md)**. New languages show up automatically in the app's language picker.
+
+## Build
+
+Requirements: JDK 17+ and the Android SDK (platform 35).
 
 ```bash
-./gradlew assembleDebug      # APK di sviluppo, include i comandi di test adb
-./gradlew assembleRelease    # firmato solo se esiste keystore.properties
+./gradlew assembleDebug      # development APK, includes the adb test commands
+./gradlew assembleRelease    # signed only if keystore.properties exists
 ```
 
-`keystore.properties` (escluso dal repository):
+`keystore.properties` (not in the repository):
 
 ```properties
-storeFile=/percorso/autospot-release.jks
+storeFile=/path/to/autospot-release.jks
 storePassword=...
 keyAlias=autospot
 keyPassword=...
 ```
 
-### Comandi di test (solo build debug)
+Release builds are [reproducible](https://f-droid.org/docs/Reproducible_Builds/): building a tag gives the same APK as the signed release, apart from the signature. Releases are tagged `vX.Y.Z` and the APK is named `autospot-X.Y.Z.apk`.
+
+### Test commands (debug build only)
 
 ```bash
 P=io.github.lorisilbagnino.autospot
-adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.ON          # accende l'hotspot
+adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.ON           # turn the hotspot on
 adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.OFF
-adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.CONNECT --es address AA:BB:CC:DD:EE:FF --es name Auto
+adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.CONNECT --es address AA:BB:CC:DD:EE:FF --es name Car
 adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.DISCONNECT --es address AA:BB:CC:DD:EE:FF
+adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.FIRE_TIMER --es timer disable   # skip the delay
+adb shell am broadcast -n $P/.service.DebugReceiver -a $P.debug.FEEDBACK --es channel MEDIA --es sound up --ei minvol 60
 ```
 
-## Struttura
+## Project structure
 
-| Componente | Ruolo |
+| Component | Role |
 |---|---|
-| `bt/BluetoothReceiver` | Eventi ACL/A2DP/HFP anche ad app chiusa |
-| `service/AutomationService` | Servizio in primo piano durante la sessione in auto: ritardi (AlarmManager), tentativi, watchdog, sblocco |
-| `hotspot/HotspotController` | API di tethering + fallback |
-| `hotspot/HotspotAccessibilityService` | Riquadro Impostazioni rapide / pagina Impostazioni |
-| `feedback/` | Vibrazioni e suoni sintetizzati o di sistema |
-| `ui/` | Jetpack Compose, Material 3, generatore di palette da colore d'accento |
+| `bt/BluetoothReceiver` | ACL/A2DP/HFP events, even when the app is closed |
+| `service/AutomationService` | Foreground service during the car session: delays (AlarmManager), retries, watchdog, unlock handling |
+| `hotspot/HotspotController` | Tethering API + fallback |
+| `hotspot/HotspotAccessibilityService` | Quick Settings tile / Settings page, connected-device count |
+| `feedback/` | Synthesized or system sounds, vibrations, audio channel and volume |
+| `ui/` | Jetpack Compose, Material 3, palette generator from the accent color |
 
-## Licenza
+## License
 
-[GPL-3.0-or-later](LICENSE). Puoi usare, studiare, modificare e ridistribuire Autospot; le versioni modificate distribuite devono restare open source con la stessa licenza.
+[GPL-3.0-or-later](LICENSE). You can use, study, modify and redistribute Autospot; modified versions you distribute must stay open source under the same license.
 
-Se l'app ti è utile: [☕ Ko-fi](https://ko-fi.com/lorisilbagnino)
+If you find it useful: [☕ Ko-fi](https://ko-fi.com/lorisilbagnino)
+
+---
+
+### Italiano
+
+Autospot accende l'hotspot del telefono quando ti colleghi al Bluetooth dell'auto e lo spegne quando scendi. L'app è disponibile in italiano e in inglese, con la lingua selezionabile nelle impostazioni. Scarica l'APK dalle [Release](https://github.com/lorisilbagnino/autospot/releases/latest). Vuoi tradurla in un'altra lingua? Leggi [TRANSLATING.md](TRANSLATING.md).

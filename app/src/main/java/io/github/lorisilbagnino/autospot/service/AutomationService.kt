@@ -82,7 +82,7 @@ class AutomationService : Service() {
             pendingOnUnlock = null
             scope.launch {
                 delay(if (intent.action == Intent.ACTION_SCREEN_ON) 1_500 else 800)
-                Graph.log.info(if (intent.action == Intent.ACTION_SCREEN_ON) "Schermo acceso: riprovo" else "Telefono sbloccato: riprovo")
+                Graph.log.info(if (intent.action == Intent.ACTION_SCREEN_ON) Graph.str(R.string.log_screen_on_retry) else Graph.str(R.string.log_unlocked_retry))
                 if (pending) {
                     if (connected.isNotEmpty() && !paused) ensureHotspotOn()
                 } else if (connected.isEmpty()) {
@@ -101,7 +101,7 @@ class AutomationService : Service() {
                 scope.launch {
                     delay(3_000)
                     if (shouldWatch() && HotspotController.isEnabled(this@AutomationService) == false) {
-                        Graph.log.warn("L'hotspot si è spento mentre l'auto è collegata: riattivo")
+                        Graph.log.warn(Graph.str(R.string.log_hotspot_dropped))
                         ensureHotspotOn()
                     }
                 }
@@ -145,7 +145,7 @@ class AutomationService : Service() {
                 ACTION_CONNECTED -> if (address != null) onDeviceConnected(address, name ?: address)
                 ACTION_DISCONNECTED -> if (address != null) onDeviceDisconnected(address)
                 ACTION_BT_OFF -> {
-                    Graph.log.info("Bluetooth spento")
+                    Graph.log.info(Graph.str(R.string.log_bt_off))
                     connected.keys.toList().forEach { onDeviceDisconnected(it) }
                     maybeStop()
                 }
@@ -153,11 +153,11 @@ class AutomationService : Service() {
                 ACTION_PAUSE -> pauseAndDisable()
                 ACTION_RESUME -> {
                     paused = false
-                    Graph.log.info("Automazione ripresa")
+                    Graph.log.info(Graph.str(R.string.log_automation_resumed))
                     if (connected.isNotEmpty()) { ensureHotspotOn(); startWatchdog() }
                 }
                 ACTION_STOP -> {
-                    Graph.log.info("Servizio fermato manualmente")
+                    Graph.log.info(Graph.str(R.string.log_service_stopped))
                     shutdown()
                 }
             }
@@ -188,14 +188,14 @@ class AutomationService : Service() {
         if (pendingOnUnlock == false) pendingOnUnlock = null
         if (disableJob?.isActive == true) {
             disableJob?.cancel()
-            Graph.log.info("$name ricollegato: disattivazione annullata")
+            Graph.log.info(Graph.str(R.string.log_reconnected_cancel, name))
             setPhase(if (paused) Phase.PAUSED else Phase.ACTIVE)
         }
         disableJob = null
         publishDevices()
         if (!isNew) return
 
-        Graph.log.info("Collegato a $name")
+        Graph.log.info(Graph.str(R.string.log_connected, name))
         feedback(FeedbackEvent.BT_CONNECTED)
         if (paused) return
         enableJob?.cancel()
@@ -218,7 +218,7 @@ class AutomationService : Service() {
         val name = connected.remove(address)
         publishDevices()
         if (name != null) {
-            Graph.log.info("Scollegato da $name")
+            Graph.log.info(Graph.str(R.string.log_disconnected, name))
             feedback(FeedbackEvent.BT_DISCONNECTED)
         }
         if (connected.isNotEmpty()) return
@@ -248,7 +248,7 @@ class AutomationService : Service() {
             if (still.isNotEmpty()) {
                 still.forEach { connected[it.address] = it.name }
                 publishDevices()
-                Graph.log.info("${still.first().name} risulta ancora collegato: hotspot mantenuto")
+                Graph.log.info(Graph.str(R.string.log_still_connected, still.first().name))
                 setPhase(Phase.ACTIVE)
                 startWatchdog()
                 releaseWakeLock()
@@ -262,26 +262,26 @@ class AutomationService : Service() {
     private suspend fun disableHotspotAndStop() {
         val startedByApp = Graph.settings.startedByApp()
         if (settings.onlyDisableIfStartedByApp && !startedByApp) {
-            Graph.log.info("Hotspot lasciato acceso: non era stato attivato dall'app")
+            Graph.log.info(Graph.str(R.string.log_kept_not_by_app))
         } else if (HotspotController.isEnabled(this) != false) {
             setPhase(Phase.DISABLING)
             val keepIfClients = !settings.disableWithClients
             if (keepIfClients && !(settings.useAccessibilityFallback && HotspotAccessibilityService.isRunning)) {
-                Graph.log.warn("Impossibile verificare i dispositivi connessi senza il servizio di accessibilità: spengo comunque")
+                Graph.log.warn(Graph.str(R.string.log_cannot_check_clients))
             }
             val r = hotspotMutex.withLock {
                 HotspotController.setEnabled(this, false, settings.useAccessibilityFallback, keepIfClients)
             }
             if (r is HotspotResult.Ok) {
-                Graph.log.success("Hotspot disattivato (${r.method})")
+                Graph.log.success(Graph.str(R.string.log_hotspot_off_method, r.method))
                 feedback(FeedbackEvent.HOTSPOT_OFF)
-                if (settings.notifyOnAction) Notifications.event(this, "Hotspot disattivato", "Auto scollegata")
+                if (settings.notifyOnAction) Notifications.event(this, getString(R.string.notif_hotspot_off), getString(R.string.notif_car_disconnected))
             } else {
                 r as HotspotResult.Error
                 if (r.code == HotspotController.ERR_CLIENTS) {
-                    Graph.log.info("Hotspot lasciato acceso: ${r.message}")
+                    Graph.log.info(Graph.str(R.string.log_kept_clients, r.message))
                     if (settings.notifyOnAction) {
-                        Notifications.event(this, "Hotspot lasciato acceso", "Auto scollegata, ma ${r.message}")
+                        Notifications.event(this, getString(R.string.notif_hotspot_kept), getString(R.string.notif_hotspot_kept_text, r.message))
                     }
                     Graph.settings.setStartedByApp(false)
                     shutdown()
@@ -289,12 +289,12 @@ class AutomationService : Service() {
                 }
                 if (r.code == HotspotController.ERR_LOCKED) {
                     pendingOnUnlock = false
-                    Graph.log.warn("Telefono bloccato: spengo l'hotspot appena lo sblocchi")
+                    Graph.log.warn(Graph.str(R.string.log_locked_will_disable))
                     setPhase(Phase.WAITING_UNLOCK)
                     return
                 }
-                Graph.log.error("Disattivazione non riuscita: ${r.message}")
-                if (settings.notifyOnError) Notifications.event(this, "Impossibile spegnere l'hotspot", r.message, error = true)
+                Graph.log.error(Graph.str(R.string.log_disable_failed, r.message))
+                if (settings.notifyOnError) Notifications.event(this, getString(R.string.notif_cannot_disable), r.message, error = true)
             }
         }
         Graph.settings.setStartedByApp(false)
@@ -303,7 +303,7 @@ class AutomationService : Service() {
 
     private suspend fun evaluate() {
         if (!settings.automationEnabled || !settings.hasTargets) {
-            if (connected.isNotEmpty() || disableJob?.isActive == true) Graph.log.info("Automazione disattivata")
+            if (connected.isNotEmpty() || disableJob?.isActive == true) Graph.log.info(Graph.str(R.string.log_automation_disabled))
             shutdown()
             return
         }
@@ -330,10 +330,10 @@ class AutomationService : Service() {
             val r = HotspotController.setEnabled(this, true, settings.useAccessibilityFallback)
             if (r is HotspotResult.Ok) {
                 Graph.settings.setStartedByApp(true)
-                Graph.log.success("Hotspot attivato (${r.method}${if (i > 1) ", tentativo $i" else ""})")
+                Graph.log.success(if (i > 1) Graph.str(R.string.log_hotspot_on_attempt, r.method, i) else Graph.str(R.string.log_hotspot_on_method, r.method))
                 if (announce) feedback(FeedbackEvent.HOTSPOT_ON)
                 if (settings.notifyOnAction) {
-                    Notifications.event(this, "Hotspot attivato", "Collegato a ${connected.values.joinToString()}")
+                    Notifications.event(this, getString(R.string.notif_hotspot_on), getString(R.string.log_connected, connected.values.joinToString()))
                 }
                 setPhase(Phase.ACTIVE)
                 return true
@@ -341,20 +341,20 @@ class AutomationService : Service() {
             last = r as HotspotResult.Error
             if (r.code == HotspotController.ERR_LOCKED) {
                 pendingOnUnlock = true
-                Graph.log.warn("Telefono bloccato: attivo l'hotspot appena lo sblocchi")
+                Graph.log.warn(Graph.str(R.string.log_locked_will_enable))
                 if (settings.notifyOnError) {
-                    Notifications.event(this, "Sblocca il telefono", "L'hotspot si attiverà appena sblocchi il telefono", error = true)
+                    Notifications.event(this, getString(R.string.notif_unlock), getString(R.string.notif_unlock_text), error = true)
                 }
                 setPhase(Phase.WAITING_UNLOCK)
                 return false
             }
-            Graph.log.warn("Tentativo $i/$attempts non riuscito: ${r.message}")
+            Graph.log.warn(Graph.str(R.string.log_attempt_failed, i, attempts, r.message))
             if (i < attempts) delay(settings.retryIntervalSec * 1000L)
             if (connected.isEmpty() || paused) break
         }
-        Graph.log.error("Impossibile attivare l'hotspot: ${last?.message}")
+        Graph.log.error(Graph.str(R.string.log_enable_failed, last?.message.orEmpty()))
         if (settings.notifyOnError) {
-            Notifications.event(this, "Impossibile attivare l'hotspot", last?.message ?: "Errore sconosciuto", error = true)
+            Notifications.event(this, getString(R.string.notif_cannot_enable), last?.message ?: getString(R.string.error_unknown), error = true)
         }
         setPhase(Phase.ACTIVE)
         false
@@ -378,7 +378,7 @@ class AutomationService : Service() {
             if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
             else am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
         } catch (e: Exception) {
-            Graph.log.warn("Allarme non programmabile: ${e.javaClass.simpleName}")
+            Graph.log.warn(Graph.str(R.string.log_alarm_failed, e.javaClass.simpleName))
         }
         try {
             withTimeoutOrNull(ms) { done.await() }
@@ -413,7 +413,7 @@ class AutomationService : Service() {
             while (isActive) {
                 delay(settings.watchdogIntervalSec.coerceAtLeast(10) * 1000L)
                 if (shouldWatch() && HotspotController.isEnabled(this@AutomationService) == false) {
-                    Graph.log.warn("Controllo periodico: hotspot spento, riattivo")
+                    Graph.log.warn(Graph.str(R.string.log_watchdog))
                     ensureHotspotOn()
                 }
                 updateNotification()
@@ -430,9 +430,9 @@ class AutomationService : Service() {
         paused = true
         enableJob?.cancel()
         setPhase(Phase.PAUSED)
-        Graph.log.info("Automazione in pausa fino alla prossima connessione")
+        Graph.log.info(Graph.str(R.string.log_paused))
         val r = hotspotMutex.withLock { HotspotController.setEnabled(this, false, settings.useAccessibilityFallback) }
-        if (r is HotspotResult.Ok) Graph.log.success("Hotspot disattivato manualmente")
+        if (r is HotspotResult.Ok) Graph.log.success(Graph.str(R.string.log_manual_off))
         Graph.settings.setStartedByApp(false)
         if (connected.isEmpty()) shutdown()
     }
@@ -487,7 +487,7 @@ class AutomationService : Service() {
         )
         true
     } catch (e: Exception) {
-        Graph.log.error("Avvio servizio in primo piano negato: ${e.javaClass.simpleName}")
+        Graph.log.error(Graph.str(R.string.log_fgs_denied, e.javaClass.simpleName))
         false
     }
 
@@ -499,21 +499,21 @@ class AutomationService : Service() {
 
     private fun buildNotification(): Notification {
         val st = _state.value
-        val devices = connected.values.joinToString().ifEmpty { "auto" }
+        val devices = connected.values.joinToString().ifEmpty { getString(R.string.notif_car_fallback) }
         val hotspotOn = HotspotController.isEnabled(this) == true
         val text = when (st.phase) {
-            Phase.WAITING_ENABLE -> "Collegato a $devices · attivazione hotspot a breve"
-            Phase.ENABLING -> "Collegato a $devices · attivazione hotspot…"
-            Phase.WAITING_DISABLE -> "Auto scollegata · spegnimento hotspot a breve"
-            Phase.DISABLING -> "Spegnimento hotspot…"
-            Phase.PAUSED -> "Collegato a $devices · automazione in pausa"
-            Phase.WAITING_UNLOCK -> if (pendingOnUnlock == false) "Auto scollegata · sblocca il telefono per spegnere l'hotspot"
-                else "Collegato a $devices · sblocca il telefono per attivare l'hotspot"
-            else -> if (hotspotOn) "Collegato a $devices · hotspot attivo" else "Collegato a $devices · hotspot spento"
+            Phase.WAITING_ENABLE -> getString(R.string.notif_waiting_enable, devices)
+            Phase.ENABLING -> getString(R.string.notif_enabling, devices)
+            Phase.WAITING_DISABLE -> getString(R.string.notif_waiting_disable)
+            Phase.DISABLING -> getString(R.string.notif_disabling)
+            Phase.PAUSED -> getString(R.string.notif_paused, devices)
+            Phase.WAITING_UNLOCK -> if (pendingOnUnlock == false) getString(R.string.notif_unlock_to_disable)
+                else getString(R.string.notif_unlock_to_enable, devices)
+            else -> getString(if (hotspotOn) R.string.notif_connected_on else R.string.notif_connected_off, devices)
         }
         val b = NotificationCompat.Builder(this, Notifications.CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_autospot)
-            .setContentTitle(if (hotspotOn) "Hotspot attivo" else "Autospot")
+            .setContentTitle(if (hotspotOn) getString(R.string.hotspot_on) else getString(R.string.app_name))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -525,9 +525,9 @@ class AutomationService : Service() {
             b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(st.scheduledAt).setShowWhen(true)
         }
         when (st.phase) {
-            Phase.WAITING_DISABLE -> b.addAction(0, "Spegni ora", actionIntent(ACTION_STOP_NOW_DISABLE))
-            Phase.PAUSED -> b.addAction(0, "Riprendi", actionIntent(ACTION_RESUME))
-            else -> b.addAction(0, "Spegni hotspot", actionIntent(ACTION_PAUSE))
+            Phase.WAITING_DISABLE -> b.addAction(0, getString(R.string.action_turn_off_now), actionIntent(ACTION_STOP_NOW_DISABLE))
+            Phase.PAUSED -> b.addAction(0, getString(R.string.action_resume), actionIntent(ACTION_RESUME))
+            else -> b.addAction(0, getString(R.string.action_turn_off_hotspot), actionIntent(ACTION_PAUSE))
         }
         return b.build()
     }

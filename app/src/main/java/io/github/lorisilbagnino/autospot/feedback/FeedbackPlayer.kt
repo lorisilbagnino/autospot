@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
@@ -60,14 +61,26 @@ object FeedbackPlayer {
             if (!vibrator.hasVibrator()) return 0
             val effect = if (vibrator.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1)
             else VibrationEffect.createWaveform(timings, -1)
-            val attrs = VibrationAttributes.createForUsage(
-                if (global.channel == AudioChannel.NOTIFICATION) VibrationAttributes.USAGE_NOTIFICATION
-                else VibrationAttributes.USAGE_ALARM // vibra anche in silenzioso
-            )
-            vibrator.vibrate(effect, attrs)
+            val asAlarm = global.channel != AudioChannel.NOTIFICATION // vibra anche in silenzioso
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                vibrator.vibrate(
+                    effect,
+                    VibrationAttributes.createForUsage(
+                        if (asAlarm) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_NOTIFICATION
+                    )
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(
+                    effect,
+                    AudioAttributes.Builder()
+                        .setUsage(if (asAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+                        .build()
+                )
+            }
             timings.sum()
         } catch (e: Exception) {
-            Log.w("AutospotFeedback", "Vibrazione non riuscita", e)
+            Log.w("AutospotFeedback", "Vibration failed", e)
             0
         }
     }
@@ -131,7 +144,7 @@ object FeedbackPlayer {
             }
             restore
         } catch (e: SecurityException) {
-            Log.w("AutospotFeedback", "Volume non modificabile (Non disturbare?)", e)
+            Log.w("AutospotFeedback", "Cannot change volume (Do Not Disturb?)", e)
             null
         }
     }
@@ -145,7 +158,7 @@ object FeedbackPlayer {
                 play()
             }
         } catch (e: Exception) {
-            Log.w("AutospotFeedback", "Suono di sistema non riproducibile", e)
+            Log.w("AutospotFeedback", "Cannot play system sound", e)
             null
         } ?: return 0
         val start = System.currentTimeMillis()

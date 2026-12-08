@@ -1,5 +1,7 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import io.github.lorisilbagnino.autospot.R
+import io.github.lorisilbagnino.autospot.Graph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -210,8 +212,8 @@ fun StatusPill(text: String, color: Color, onColor: Color, icon: ImageVector? = 
 }
 
 fun formatSeconds(sec: Int): String = when {
-    sec == 0 -> "Subito"
-    sec < 60 -> "$sec s"
-    sec % 60 == 0 -> "${sec / 60} min"
-    else -> "${sec / 60} min ${sec % 60} s"
+    sec == 0 -> Graph.str(R.string.duration_now)
+    sec < 60 -> Graph.str(R.string.duration_sec, sec)
+    sec % 60 == 0 -> Graph.str(R.string.duration_min, sec / 60)
+    else -> Graph.str(R.string.duration_min_sec, sec / 60, sec % 60)
 }
