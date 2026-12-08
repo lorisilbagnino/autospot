@@ -49,6 +49,10 @@ Android has no public API for apps to enable the hotspot. Autospot uses, in orde
 1. **System API** `TetheringManager#startTethering`, allowed for apps holding *Modify system settings* (rejected on Android 16/17 or when the carrier requires an entitlement check);
 2. **Accessibility service**: opens Quick Settings and taps the *Hotspot* tile, or the switch in the Hotspot settings page. It only reads the screen during this operation and only in System UI / Settings. Reading the tile also tells how many devices are connected to the hotspot.
 
+The tile is recognized by its name in many variants and languages ("Hotspot", "Personal hotspot", "Mobile Hotspot", "Router Wi-Fi", "Punto de acceso"…). If your phone uses a name Autospot doesn't know, please [open an issue](https://github.com/lorisilbagnino/autospot/issues) with a screenshot of your Quick Settings.
+
+**Locked phone**: some phones (e.g. Xiaomi/HyperOS) don't allow the Hotspot tile on the lock screen. If you add your car's Bluetooth as a trusted device in **Smart Lock** (Extend Unlock), Autospot dismisses the lock screen (no PIN is needed in that case), turns on the hotspot and locks the phone again. Otherwise it waits until you unlock the phone.
+
 ## Translate
 
 Autospot in your language? You only need a GitHub account and a browser: see **[TRANSLATING.md](TRANSLATING.md)**. New languages show up automatically in the app's language picker.

@@ -1,0 +1,3 @@
+• The Hotspot tile is now found even when it has another name: "Personal hotspot" (realme, OPPO, OnePlus, Huawei), "Mobile Hotspot" or "Router Wi-Fi" (Samsung), and names in other languages
+• Phone locked with Smart Lock (car as trusted device): the hotspot turns on without waiting for you to unlock it
+• Clearer error message when the tile can't be found

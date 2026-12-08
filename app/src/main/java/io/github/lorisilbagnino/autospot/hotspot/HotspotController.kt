@@ -197,7 +197,11 @@ object HotspotController {
                     val n = HotspotAccessibilityService.lastClientCount
                     HotspotResult.Error(ERR_CLIENTS, Graph.plural(R.plurals.clients_still_connected, n, n))
                 }
-                else -> HotspotResult.Error(-5, apiError?.let { "${it.message}; " }.orEmpty() + Graph.str(R.string.err_tile_not_found))
+                else -> {
+                    // Il servizio è già attivo: non ripetere "attiva l'accessibilità" dell'errore 14
+                    val api = apiError?.let { if (it.code == ERR_NO_PERMISSION) Graph.str(R.string.err_api_refused) else it.message }
+                    HotspotResult.Error(-5, api?.let { "$it; " }.orEmpty() + Graph.str(R.string.err_tile_not_found))
+                }
             }
 
     fun describeError(code: Int): String = when (code) {

@@ -9,8 +9,13 @@ import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import io.github.lorisilbagnino.autospot.Graph
+import io.github.lorisilbagnino.autospot.R
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import java.text.Normalizer
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -20,6 +25,8 @@ import kotlinx.coroutines.withContext
  *  1. apre le Impostazioni rapide e preme il riquadro "Hotspot";
  *  2. se non lo trova, apre la pagina "Hotspot Wi‑Fi" delle Impostazioni e preme l'interruttore
  *     (solo a telefono sbloccato).
+ * Se il telefono è bloccato ma senza PIN (Smart Lock con l'auto come dispositivo attendibile),
+ * toglie la schermata di blocco, riprova e poi blocca di nuovo il telefono.
  * Il servizio non reagisce agli eventi: legge lo schermo solo durante queste operazioni.
  */
 class HotspotAccessibilityService : AccessibilityService() {
@@ -39,6 +46,38 @@ class HotspotAccessibilityService : AccessibilityService() {
     private val isLocked: Boolean
         get() = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
+    /** Blocco che chiede PIN/sequenza/impronta: le app non possono toglierlo. */
+    private val isSecurelyLocked: Boolean
+        get() = getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true
+
+    /**
+     * Etichette del riquadro/pagina Hotspot: i nomi noti dei vari produttori più quelli tradotti letti
+     * da SystemUI e Impostazioni (es. "Personal hotspot" su realme, "Router Wi-Fi" su Samsung in italiano).
+     */
+    private val labels: List<String> by lazy {
+        val found = KNOWN_LABELS.map(::normalize).toMutableSet()
+        for ((pkg, names) in LABEL_RESOURCES) {
+            val res = runCatching { packageManager.getResourcesForApplication(pkg) }.getOrNull() ?: continue
+            for (name in names) {
+                val id = res.getIdentifier(name, "string", pkg)
+                if (id != 0) runCatching { res.getString(id) }.getOrNull()
+                    ?.let(::normalize)?.takeIf { it.length in 3..25 }?.let(found::add)
+            }
+        }
+        Log.i(TAG, "Hotspot labels: $found")
+        found.toList()
+    }
+
+    /**
+     * Minuscolo, senza accenti, spazi, trattini e apostrofi: "Wi‑Fi", "Wi-Fi" e "WiFi" coincidono,
+     * come "Point d'accès" e "Point d’acces".
+     */
+    private fun normalize(s: CharSequence) =
+        Normalizer.normalize(s.toString().lowercase(), Normalizer.Form.NFD)
+            .filterNot { Character.getType(it) == Character.NON_SPACING_MARK.toInt() || it.isWhitespace() || it in "-\u2010\u2011\u2012\u2013'\u2019" }
+
+    private fun matchesLabel(text: String) = labels.any { text.contains(it) }
+
     // ---------------------------------------------------------------------------------------
 
     /** Un interruttore trovato sullo schermo: nodo da premere e stato (null se non leggibile). */
@@ -57,13 +96,13 @@ class HotspotAccessibilityService : AccessibilityService() {
     }
 
     private fun label(n: AccessibilityNodeInfo) =
-        (n.contentDescription ?: n.text)?.toString()?.trim()?.lowercase().orEmpty()
+        (n.contentDescription ?: n.text)?.let(::normalize).orEmpty()
 
     /** Riquadro Hotspot nelle Impostazioni rapide. */
     private fun findQsTile(): Toggle? {
         val matches = mutableListOf<AccessibilityNodeInfo>()
         roots(SYSTEMUI_PKG).forEach { root ->
-            collect(root, matches) { label(it).startsWith(TILE_LABEL) }
+            collect(root, matches) { matchesLabel(label(it)) }
         }
         // Prima i nodi con un antenato "checkable" (stato leggibile), poi quelli solo cliccabili
         var clickableFallback: AccessibilityNodeInfo? = null
@@ -72,7 +111,8 @@ class HotspotAccessibilityService : AccessibilityService() {
             var depth = 0
             while (n != null && depth < 4) {
                 if (n.isCheckable && n.isClickable) return Toggle(n, n.isChecked)
-                if (n.isClickable && clickableFallback == null) clickableFallback = n
+                // Etichette lunghe = probabilmente una notifica, non un riquadro
+                if (n.isClickable && clickableFallback == null && label(m).length <= 40) clickableFallback = n
                 n = n.parent; depth++
             }
         }
@@ -81,8 +121,13 @@ class HotspotAccessibilityService : AccessibilityService() {
 
     /** Interruttore principale della pagina Hotspot nelle Impostazioni. */
     private fun findSettingsSwitch(): Toggle? {
-        for (root in roots(SETTINGS_PKG)) {
-            if (root.findAccessibilityNodeInfosByText(TILE_LABEL).isNullOrEmpty()) continue
+        // La pagina può stare in un'app diversa da com.android.settings (es. ColorOS)
+        val candidates = (roots(SETTINGS_PKG) + listOfNotNull(rootInActiveWindow))
+            .filter { it.packageName != SYSTEMUI_PKG && it.packageName != packageName }
+        for (root in candidates) {
+            val titled = mutableListOf<AccessibilityNodeInfo>()
+            collect(root, titled) { matchesLabel(label(it)) }
+            if (titled.isEmpty()) continue
             val switches = mutableListOf<AccessibilityNodeInfo>()
             collect(root, switches) {
                 val cls = it.className?.toString().orEmpty()
@@ -184,6 +229,7 @@ class HotspotAccessibilityService : AccessibilityService() {
         val candidates = listOf(
             Intent().setComponent(ComponentName(SETTINGS_PKG, "$SETTINGS_PKG.Settings\$WifiTetherSettingsActivity")),
             Intent().setComponent(ComponentName(SETTINGS_PKG, "$SETTINGS_PKG.TetherSettings")),
+            Intent("android.settings.TETHER_SETTINGS"),
         )
         for (intent in candidates) {
             try {
@@ -195,19 +241,54 @@ class HotspotAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private suspend fun perform(enable: Boolean, keepIfClients: Boolean): AccessibilityResult = withContext(Dispatchers.Main) {
+    /** Riquadro, poi pagina delle Impostazioni (solo se sbloccato). null = telefono bloccato. */
+    private suspend fun attempt(enable: Boolean, keepIfClients: Boolean): AccessibilityResult? {
         blockedByClients = 0
-        if (viaQuickSettings(enable, keepIfClients && !enable)) return@withContext AccessibilityResult.OK
+        if (viaQuickSettings(enable, keepIfClients && !enable)) return AccessibilityResult.OK
         if (blockedByClients > 0) {
             lastClientCount = blockedByClients
-            return@withContext AccessibilityResult.CLIENTS_CONNECTED
+            return AccessibilityResult.CLIENTS_CONNECTED
         }
-        if (isLocked) {
-            Log.w(TAG, "Hotspot tile not usable while the phone is locked")
-            return@withContext AccessibilityResult.LOCKED
+        if (isLocked) return null
+        if (viaSettingsPage(enable)) return AccessibilityResult.OK
+        return AccessibilityResult.FAILED
+    }
+
+    /** Toglie la schermata di blocco senza PIN (Smart Lock / solo scorrimento). */
+    private suspend fun dismissKeyguard(): Boolean {
+        if (isSecurelyLocked) return false
+        val result = CompletableDeferred<Boolean>()
+        KeyguardDismissActivity.pending = result
+        try {
+            startActivity(
+                Intent(this, KeyguardDismissActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot start keyguard dismiss activity", e)
+            KeyguardDismissActivity.pending = null
+            return false
         }
-        if (viaSettingsPage(enable)) return@withContext AccessibilityResult.OK
-        AccessibilityResult.FAILED
+        val ok = withTimeoutOrNull(5_000) { result.await() } ?: false
+        if (KeyguardDismissActivity.pending === result) KeyguardDismissActivity.pending = null
+        delay(500)
+        return ok && !isLocked
+    }
+
+    private suspend fun perform(enable: Boolean, keepIfClients: Boolean): AccessibilityResult = withContext(Dispatchers.Main) {
+        attempt(enable, keepIfClients)?.let { return@withContext it }
+        if (dismissKeyguard()) {
+            Graph.log.info(Graph.str(R.string.log_trusted_unlock))
+            try {
+                attempt(enable, keepIfClients)?.let { return@withContext it }
+            } finally {
+                // Il telefono era bloccato: lo si riporta com'era
+                delay(300)
+                if (!isLocked) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+            }
+        }
+        Log.w(TAG, "Hotspot tile not usable while the phone is locked")
+        AccessibilityResult.LOCKED
     }
 
     enum class AccessibilityResult { OK, LOCKED, FAILED, UNAVAILABLE, CLIENTS_CONNECTED }
@@ -216,7 +297,34 @@ class HotspotAccessibilityService : AccessibilityService() {
         private const val TAG = "AutoHotspotA11y"
         private const val SETTINGS_PKG = "com.android.settings"
         private const val SYSTEMUI_PKG = "com.android.systemui"
-        private const val TILE_LABEL = "hotspot"
+        /**
+         * Nomi del riquadro/pagina sui telefoni più diffusi, quando non contengono "hotspot".
+         * Basta che il nome li contenga: "point d'accès" vale anche per "Point d'accès mobile".
+         * Esclusi i termini generici di "tethering", che indicano anche USB e Bluetooth.
+         */
+        private val KNOWN_LABELS = listOf(
+            // AOSP/Pixel, Xiaomi, Motorola, Nothing, Sony, Huawei/Honor, OPPO/realme/OnePlus, vivo;
+            // Samsung in inglese, tedesco, olandese, turco ("Mobile/Mobiler/Mobiele/Mobil Hotspot")
+            "hotspot",
+            "router wi-fi",                 // Samsung: IT, PL, RO
+            "roteador wi-fi",               // Samsung: PT-BR
+            "pa móvel",                     // Samsung: PT-PT ("PA móvel")
+            "ponto de acesso",              // PT (AOSP)
+            "zona wi-fi",                   // ES (Samsung, Xiaomi meno recenti)
+            "punto de acceso",              // ES (AOSP, Xiaomi "Punto de acceso portátil")
+            "point d'accès", "pt accès",    // FR (Samsung abbrevia in "Pt accès mobile")
+            "точка доступа", "точка доступу", // RU / UK
+            "erişim noktası",               // TR (AOSP)
+            "điểm truy cập",                // VI (Samsung "Điểm truy cập di động")
+            "نقطة اتصال", "نقطة الاتصال",   // AR (AOSP / Samsung)
+            "热点", "熱點",                  // ZH
+            "핫스팟",                        // KO
+            "アクセスポイント",                // JA (Pixel "アクセスポイント")
+        )
+        private val LABEL_RESOURCES = mapOf(
+            SYSTEMUI_PKG to listOf("quick_settings_hotspot_label"),
+            SETTINGS_PKG to listOf("wifi_hotspot_checkbox_text", "wifi_tether_checkbox_text", "tether_settings_title_wifi"),
+        )
 
         @Volatile
         private var instance: HotspotAccessibilityService? = null

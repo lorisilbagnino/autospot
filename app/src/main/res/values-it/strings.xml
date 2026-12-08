@@ -88,6 +88,7 @@
     <string name="err_no_tethering_manager">TetheringManager non disponibile</string>
     <string name="err_not_turned_off">L\'hotspot non si è spento</string>
     <string name="err_not_turned_on">L\'hotspot non si è acceso</string>
+    <string name="err_api_refused">Android non consente il metodo diretto su questo telefono</string>
     <string name="err_tile_not_found">riquadro \"Hotspot\" non trovato nelle Impostazioni rapide</string>
     <string name="err_timeout">Nessuna risposta dal sistema</string>
     <string name="error_unknown">Errore sconosciuto</string>
@@ -139,6 +140,7 @@
     <string name="log_kept_not_by_app">Hotspot lasciato acceso: non era stato attivato dall\'app</string>
     <string name="log_locked_will_disable">Telefono bloccato: spengo l\'hotspot appena lo sblocchi</string>
     <string name="log_locked_will_enable">Telefono bloccato: attivo l\'hotspot appena lo sblocchi</string>
+    <string name="log_trusted_unlock">Telefono sbloccato da Smart Lock: non serve attendere lo sblocco</string>
     <string name="log_manual_failed">Comando manuale non riuscito: %1$s</string>
     <string name="log_manual_off">Hotspot disattivato manualmente</string>
     <string name="log_manual_off_method">Hotspot disattivato manualmente (%1$s)</string>

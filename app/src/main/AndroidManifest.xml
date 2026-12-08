@@ -32,6 +32,12 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
     <uses-feature android:name="android.hardware.wifi" android:required="true" />
 
+    <!-- Per leggere il nome tradotto del riquadro/pagina Hotspot -->
+    <queries>
+        <package android:name="com.android.systemui" />
+        <package android:name="com.android.settings" />
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -94,6 +100,15 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_config" />
         </service>
+
+        <!-- Toglie la schermata di blocco solo se non serve il PIN (Smart Lock) -->
+        <activity
+            android:name=".hotspot.KeyguardDismissActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
             android:name=".tile.HotspotTileService"

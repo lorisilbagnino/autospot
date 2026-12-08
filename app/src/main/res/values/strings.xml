@@ -91,6 +91,7 @@
     <string name="err_no_tethering_manager">TetheringManager not available</string>
     <string name="err_not_turned_off">The hotspot didn\'t turn off</string>
     <string name="err_not_turned_on">The hotspot didn\'t turn on</string>
+    <string name="err_api_refused">Android doesn\'t allow the direct method on this phone</string>
     <string name="err_tile_not_found">\"Hotspot\" tile not found in Quick Settings</string>
     <string name="err_timeout">No response from the system</string>
     <string name="error_unknown">Unknown error</string>
@@ -142,6 +143,7 @@
     <string name="log_kept_not_by_app">Hotspot left on: it was not turned on by the app</string>
     <string name="log_locked_will_disable">Phone locked: the hotspot will turn off as soon as you unlock it</string>
     <string name="log_locked_will_enable">Phone locked: the hotspot will turn on as soon as you unlock it</string>
+    <string name="log_trusted_unlock">Phone unlocked by Smart Lock: no need to wait for you to unlock it</string>
     <string name="log_manual_failed">Manual command failed: %1$s</string>
     <string name="log_manual_off">Hotspot turned off manually</string>
     <string name="log_manual_off_method">Hotspot turned off manually (%1$s)</string>

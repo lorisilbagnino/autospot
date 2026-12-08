@@ -1,0 +1,3 @@
+• Il riquadro Hotspot viene trovato anche con altri nomi: "Personal hotspot" (realme, OPPO, OnePlus, Huawei), "Mobile Hotspot" o "Router Wi-Fi" (Samsung) e i nomi in altre lingue
+• Telefono bloccato con Smart Lock (auto come dispositivo attendibile): l'hotspot si accende senza attendere lo sblocco
+• Messaggio d'errore più chiaro quando il riquadro non si trova
