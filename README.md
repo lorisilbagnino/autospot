@@ -30,10 +30,11 @@ Made for Android head units without a SIM: the phone becomes their Internet conn
 - "Keep alive": turns the hotspot back on if it switches off while you are in the car
 - Works with the phone locked and in Doze (exact alarms), retries on unlock when needed
 - Customizable sounds and vibrations for connect, disconnect (a reminder not to leave your phone in the car) and hotspot state, with selectable audio channel and guaranteed minimum volume
-- Quick Settings tile, countdown notification, event log
+- **Car locations** (optional, off by default): parking spot, departure and the whole trip (four precision levels), Trips tab, "Open in…" your maps app, GPX export, storage limits by time and size
+- Quick Settings tile, countdown notification, detailed event log with "Share log" for bug reports
 - Material 3: dynamic colors, light/dark theme, accent color with shades
 - English and Italian, with per-app language selection; [more languages welcome](TRANSLATING.md)
-- No ads, no tracking, no Internet permission
+- No ads, no tracking, no Internet permission: car locations stay on the phone and are excluded from Android backups unless you enable it
 
 ## Install
 

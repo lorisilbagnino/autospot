@@ -1,0 +1,4 @@
+• Posizioni dell'auto (facoltative): parcheggio, partenza e tragitto, scheda Tragitti, "Apri in…" mappe, esportazione GPX. Restano sul telefono
+• Registro eventi dettagliato con "Condividi il registro"
+• Suggerimento Smart Lock se il telefono era bloccato
+• "Cerca aggiornamenti" e link a Obtainium

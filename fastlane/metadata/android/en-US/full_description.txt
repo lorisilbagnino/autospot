@@ -9,13 +9,14 @@
 <li>"Keep alive": turns the hotspot back on if it switches off while you are in the car</li>
 <li>Works with the phone locked and in Doze; retries on unlock when needed</li>
 <li>Customizable sounds and vibrations for connect, disconnect (a reminder not to leave your phone in the car) and hotspot state, with selectable audio channel (notifications, alarm or media) and guaranteed minimum volume even in silent mode</li>
-<li>Quick Settings tile, countdown notification, event log</li>
+<li>Car locations (optional): where you parked, where you departed and the whole trip, with a Trips tab, "Open in…" your maps app and GPX export. Locations stay on the phone</li>
+<li>Quick Settings tile, countdown notification, detailed event log you can share</li>
 <li>Material 3 design with dynamic colors, light/dark theme and selectable accent color</li>
 </ul>
 
 <p><b>How it turns on the hotspot</b></p>
 <p>Android has no public API for apps to enable the hotspot. Autospot first tries the system method ("Modify system settings" permission); where that is not allowed, as on Android 16/17, it uses an <b>accessibility service</b> to tap the "Hotspot" tile in Quick Settings. The service only reads the screen during this operation, only in the system shade and Settings, and does not collect or send any data.</p>
 
-<p><b>Privacy</b>: no ads, no tracking, no Internet access.</p>
+<p><b>Privacy</b>: no ads, no tracking, no Internet access. Car locations are saved only on the phone, excluded from Android backups unless you choose otherwise; they leave the phone only if you export them or open a place in a maps app.</p>
 
 <p>Available in English and Italian, with per-app language selection. Want Autospot in your language? Translating only needs a GitHub account and a browser: see TRANSLATING.md in the source repository.</p>

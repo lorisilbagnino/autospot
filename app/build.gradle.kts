@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.lorisilbagnino.autospot"
         minSdk = 31
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     // Firma di release letta da keystore.properties (escluso dal repository).

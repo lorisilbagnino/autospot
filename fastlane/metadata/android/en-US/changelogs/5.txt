@@ -1,0 +1,4 @@
+• Car locations (optional): parking spot, departure and trip, Trips tab, "Open in…" maps, GPX export. Locations stay on the phone
+• Detailed event log with "Share log"
+• Smart Lock tip when the phone was locked
+• "Check for updates" and Obtainium link
