@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
-enum class LogLevel { INFO, SUCCESS, WARNING, ERROR }
+/** DEBUG = dettagli tecnici per la diagnosi (in inglese), visibili nel registro completo e nei log condivisi. */
+enum class LogLevel { DEBUG, INFO, SUCCESS, WARNING, ERROR }
 
 data class LogEvent(val time: Long, val level: LogLevel, val message: String)
 
@@ -17,6 +18,7 @@ class EventLog(context: Context) {
     private val _events = MutableStateFlow(load())
     val events: StateFlow<List<LogEvent>> = _events.asStateFlow()
 
+    fun detail(msg: String) = add(LogLevel.DEBUG, msg)
     fun info(msg: String) = add(LogLevel.INFO, msg)
     fun success(msg: String) = add(LogLevel.SUCCESS, msg)
     fun warn(msg: String) = add(LogLevel.WARNING, msg)
@@ -28,6 +30,7 @@ class EventLog(context: Context) {
             when (level) {
                 LogLevel.ERROR -> Log.ERROR
                 LogLevel.WARNING -> Log.WARN
+                LogLevel.DEBUG -> Log.DEBUG
                 else -> Log.INFO
             }, "AutoHotspot", message
         )
@@ -58,6 +61,6 @@ class EventLog(context: Context) {
     }.getOrDefault(emptyList())
 
     companion object {
-        private const val MAX = 300
+        private const val MAX = 1000
     }
 }

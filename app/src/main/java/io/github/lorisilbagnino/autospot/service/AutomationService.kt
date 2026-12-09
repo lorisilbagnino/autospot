@@ -21,11 +21,14 @@ import io.github.lorisilbagnino.autospot.Notifications
 import io.github.lorisilbagnino.autospot.R
 import io.github.lorisilbagnino.autospot.bt.BluetoothHelper
 import io.github.lorisilbagnino.autospot.data.AppSettings
+import io.github.lorisilbagnino.autospot.data.Diagnostics
 import io.github.lorisilbagnino.autospot.feedback.FeedbackEvent
 import io.github.lorisilbagnino.autospot.feedback.FeedbackPlayer
 import io.github.lorisilbagnino.autospot.hotspot.HotspotAccessibilityService
 import io.github.lorisilbagnino.autospot.hotspot.HotspotController
 import io.github.lorisilbagnino.autospot.hotspot.HotspotResult
+import io.github.lorisilbagnino.autospot.location.LocationSource
+import io.github.lorisilbagnino.autospot.location.TripRecorder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +46,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Phase { IDLE, WAITING_ENABLE, ENABLING, ACTIVE, WAITING_DISABLE, DISABLING, PAUSED, WAITING_UNLOCK }
+enum class Phase { IDLE, WAITING_ENABLE, ENABLING, ACTIVE, WAITING_DISABLE, DISABLING, PAUSED, WAITING_UNLOCK, PARKING }
 
 data class ServiceState(
     val running: Boolean = false,
@@ -76,8 +79,25 @@ class AutomationService : Service() {
     private var pendingOnUnlock: Boolean? = null
     private val timers = mutableMapOf<String, CompletableDeferred<Unit>>()
 
+    /** Servizio in primo piano anche di tipo "location" (registrazione delle posizioni in corso). */
+    private var locationForeground = false
+    private val recorder by lazy {
+        TripRecorder(this, scope, ::sleepReliably, ::setLocationForeground, ::onRecorderIdle)
+    }
+
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            val event = when (intent.action) {
+                Intent.ACTION_SCREEN_ON -> "screen on"
+                Intent.ACTION_SCREEN_OFF -> "screen off"
+                Intent.ACTION_USER_PRESENT -> "unlocked by the user"
+                else -> intent.action
+            }
+            Graph.log.detail(
+                "Phone: $event · ${Diagnostics.phoneState(context)} · waiting for unlock to " +
+                    when (pendingOnUnlock) { true -> "turn ON"; false -> "turn OFF"; null -> "(nothing)" }
+            )
+            if (intent.action == Intent.ACTION_SCREEN_OFF) return
             val pending = pendingOnUnlock ?: return
             pendingOnUnlock = null
             scope.launch {
@@ -120,7 +140,7 @@ class AutomationService : Service() {
         )
         ContextCompat.registerReceiver(
             this, unlockReceiver,
-            IntentFilter().apply { addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_ON) },
+            IntentFilter().apply { addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) },
             ContextCompat.RECEIVER_EXPORTED
         )
     }
@@ -139,6 +159,10 @@ class AutomationService : Service() {
         }
         val address = intent?.getStringExtra(EXTRA_ADDRESS)
         val name = intent?.getStringExtra(EXTRA_NAME)
+        Graph.log.detail(
+            "Service: ${action.substringAfterLast('.')}${address?.let { " ${name ?: ""} (${Diagnostics.mask(it)})" } ?: ""} · " +
+                "phase=${_state.value.phase} · ${Diagnostics.phoneState(this)}"
+        )
         scope.launch {
             settings = Graph.settings.current()
             when (action) {
@@ -172,6 +196,7 @@ class AutomationService : Service() {
         runCatching { unregisterReceiver(apReceiver) }
         runCatching { unregisterReceiver(unlockReceiver) }
         releaseWakeLock()
+        recorder.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -197,6 +222,7 @@ class AutomationService : Service() {
 
         Graph.log.info(Graph.str(R.string.log_connected, name))
         feedback(FeedbackEvent.BT_CONNECTED)
+        recorder.onConnected(address, name, settings)
         if (paused) return
         enableJob?.cancel()
         enableJob = scope.launch {
@@ -220,6 +246,7 @@ class AutomationService : Service() {
         if (name != null) {
             Graph.log.info(Graph.str(R.string.log_disconnected, name))
             feedback(FeedbackEvent.BT_DISCONNECTED)
+            recorder.onDisconnected(address)
         }
         if (connected.isNotEmpty()) return
         if (pendingOnUnlock == true) pendingOnUnlock = null
@@ -341,6 +368,8 @@ class AutomationService : Service() {
             last = r as HotspotResult.Error
             if (r.code == HotspotController.ERR_LOCKED) {
                 pendingOnUnlock = true
+                // Blocco con PIN: suggerisce Smart Lock alla prossima apertura dell'app
+                if (getSystemService(android.app.KeyguardManager::class.java)?.isDeviceLocked == true) Graph.settings.setSmartLockHint()
                 Graph.log.warn(Graph.str(R.string.log_locked_will_enable))
                 if (settings.notifyOnError) {
                     Notifications.event(this, Graph.str(R.string.notif_unlock), Graph.str(R.string.notif_unlock_text), error = true)
@@ -462,6 +491,11 @@ class AutomationService : Service() {
     }
 
     private fun stopService() {
+        if (recorder.busy) {
+            // Parcheggio in attesa di conferma: il servizio resta attivo fino alla fine dell'attesa
+            setPhase(Phase.PARKING, recorder.parkingConfirmAt)
+            return
+        }
         _state.value = ServiceState()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -481,14 +515,44 @@ class AutomationService : Service() {
     }
 
     private fun goForeground(): Boolean = try {
-        ServiceCompat.startForeground(
-            this, Notifications.ID_SERVICE, buildNotification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-        )
+        startForegroundTyped()
         true
     } catch (e: Exception) {
         Graph.log.error(Graph.str(R.string.log_fgs_denied, e.javaClass.simpleName))
         false
+    }
+
+    private fun startForegroundTyped() {
+        var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        if (locationForeground) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        ServiceCompat.startForeground(this, Notifications.ID_SERVICE, buildNotification(), types)
+    }
+
+    /**
+     * Aggiunge/toglie il tipo "location" al servizio in primo piano: serve per ricevere la posizione
+     * con il telefono in tasca. Richiede "Consenti sempre" se il servizio è partito in background.
+     */
+    private fun setLocationForeground(on: Boolean): Boolean {
+        if (on == locationForeground) return true
+        if (on && !(LocationSource.hasBackground(this) && LocationSource.hasFine(this))) return false
+        locationForeground = on
+        return try {
+            startForegroundTyped()
+            true
+        } catch (e: Exception) {
+            locationForeground = false
+            runCatching { startForegroundTyped() }
+            false
+        }
+    }
+
+    /** Il parcheggio è stato confermato: se non c'è altro da fare il servizio si chiude. */
+    private fun onRecorderIdle() {
+        if (connected.isEmpty() && enableJob?.isActive != true && disableJob?.isActive != true && pendingOnUnlock == null) {
+            stopService()
+        } else {
+            updateNotification()
+        }
     }
 
     @android.annotation.SuppressLint("MissingPermission") // verificato da canNotify()
@@ -509,6 +573,7 @@ class AutomationService : Service() {
             Phase.PAUSED -> Graph.str(R.string.notif_paused, devices)
             Phase.WAITING_UNLOCK -> if (pendingOnUnlock == false) Graph.str(R.string.notif_unlock_to_disable)
                 else Graph.str(R.string.notif_unlock_to_enable, devices)
+            Phase.PARKING -> Graph.str(R.string.notif_parking_wait)
             else -> Graph.str(if (hotspotOn) R.string.notif_connected_on else R.string.notif_connected_off, devices)
         }
         val b = NotificationCompat.Builder(this, Notifications.CHANNEL_SERVICE)

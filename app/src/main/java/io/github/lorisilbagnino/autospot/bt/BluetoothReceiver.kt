@@ -52,8 +52,17 @@ class BluetoothReceiver : BroadcastReceiver() {
             try {
                 val settings = Graph.settings.current()
                 val address = device.address.uppercase()
-                if (!settings.automationEnabled || !settings.matches(address)) return@launch
                 val name = BluetoothHelper.displayName(device)
+                val watched = settings.automationEnabled && settings.matches(address)
+                // Solo i dispositivi scelti (o tutti con "qualsiasi"): niente nomi di estranei nel registro
+                if (watched) {
+                    Graph.log.detail(
+                        "Bluetooth: ${action.substringAfterLast('.')}" +
+                            (if (action.endsWith("CONNECTION_STATE_CHANGED")) " (profile)" else "") +
+                            " $name (${io.github.lorisilbagnino.autospot.data.Diagnostics.mask(address)})"
+                    )
+                }
+                if (!watched) return@launch
                 try {
                     AutomationService.send(
                         context,

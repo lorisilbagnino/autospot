@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Home
@@ -54,7 +56,10 @@ import io.github.lorisilbagnino.autospot.hotspot.HotspotController
 import io.github.lorisilbagnino.autospot.ui.screens.DevicesScreen
 import io.github.lorisilbagnino.autospot.ui.screens.FeedbackScreen
 import io.github.lorisilbagnino.autospot.ui.screens.HomeScreen
+import io.github.lorisilbagnino.autospot.ui.screens.LocationSettingsScreen
 import io.github.lorisilbagnino.autospot.ui.screens.LogScreen
+import io.github.lorisilbagnino.autospot.ui.screens.TripDetailScreen
+import io.github.lorisilbagnino.autospot.ui.screens.TripsScreen
 import io.github.lorisilbagnino.autospot.ui.screens.SettingsScreen
 import io.github.lorisilbagnino.autospot.ui.screens.SetupScreen
 import io.github.lorisilbagnino.autospot.ui.theme.AutospotTheme
@@ -112,6 +117,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Tab(val route: String, @StringRes val label: Int, val selected: ImageVector, val unselected: ImageVector) {
     HOME("home", R.string.tab_home, Icons.Rounded.Home, Icons.Outlined.Home),
+    TRIPS("trips", R.string.loc_trips, Icons.Rounded.Route, Icons.Outlined.Route),
     DEVICES("devices", R.string.tab_devices, Icons.Rounded.Bluetooth, Icons.Outlined.Bluetooth),
     SETTINGS("settings", R.string.tab_settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
 }
@@ -171,6 +177,7 @@ private fun AppNavigation(vm: MainViewModel, startOnSetup: Boolean) {
                     onOpenLog = { nav.navigate("log") },
                     onOpenSetup = { nav.navigate("setup") },
                     onOpenDevices = { goTab(Tab.DEVICES) },
+                    onOpenTrips = { goTab(Tab.TRIPS) },
                 )
             }
             composable(Tab.DEVICES.route) { DevicesScreen(vm) }
@@ -180,11 +187,26 @@ private fun AppNavigation(vm: MainViewModel, startOnSetup: Boolean) {
                     onOpenSetup = { nav.navigate("setup") },
                     onOpenLog = { nav.navigate("log") },
                     onOpenFeedback = { nav.navigate("feedback") },
+                    onOpenLocations = { nav.navigate("locations") },
                 )
             }
             composable("setup") { SetupScreen(vm, firstRun = false, onDone = { nav.popBackStack() }) }
             composable("feedback") { FeedbackScreen(vm, onBack = { nav.popBackStack() }) }
             composable("log") { LogScreen(vm, onBack = { nav.popBackStack() }) }
+            composable("locations") {
+                LocationSettingsScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable(Tab.TRIPS.route) {
+                TripsScreen(
+                    vm, onBack = null,
+                    onOpenTrip = { id -> nav.navigate("trip/$id") },
+                    onOpenSettings = { nav.navigate("locations") { launchSingleTop = true } },
+                )
+            }
+            composable("trip/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@composable
+                TripDetailScreen(vm, id, onBack = { nav.popBackStack() })
+            }
         }
     }
 }

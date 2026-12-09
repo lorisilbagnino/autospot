@@ -69,6 +69,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Sposta l'archivio delle posizioni dentro o fuori dai backup di Android. */
+    fun setLocationBackup(include: Boolean) {
+        viewModelScope.launch {
+            Graph.settings.update { it.copy(location = it.location.copy(includeInBackup = include)) }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Graph.trips.setIncludedInBackup(include) }
+        }
+    }
+
+    fun applyLocationRetention() {
+        val l = settings.value.location
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { Graph.trips.applyRetention(l.retentionDays, l.maxMb) }
+    }
+
+    fun deleteAllTrips() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { Graph.trips.deleteAll() }
+    }
+
+    fun dismissSmartLockHint(never: Boolean) {
+        viewModelScope.launch { Graph.settings.dismissSmartLockHint(never) }
+    }
+
+    fun message(text: String) {
+        _messages.tryEmit(text)
+    }
+
     fun setDeviceSelected(device: BtDevice, selected: Boolean) = update { s ->
         if (selected) s.copy(
             targetDevices = s.targetDevices + device.address,

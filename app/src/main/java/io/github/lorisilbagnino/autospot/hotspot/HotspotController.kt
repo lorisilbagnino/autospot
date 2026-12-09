@@ -165,16 +165,29 @@ object HotspotController {
             return accessibility(context, false, keepIfClients = true, apiError = null)
         }
         val useApi = !apiRejected || !allowAccessibility || !HotspotAccessibilityService.isRunning
+        Graph.log.detail(
+            "Hotspot ${if (enable) "ON" else "OFF"} requested · state=${apState(context)} · writeSettings=${hasWriteSettings(context)} · " +
+                "accessibility=${if (!allowAccessibility) "disabled in settings" else if (HotspotAccessibilityService.isRunning) "running" else "not running"}"
+        )
         val api = when {
             !useApi -> HotspotResult.Error(ERR_NO_PERMISSION, describeError(ERR_NO_PERMISSION))
             enable -> startViaApi(context)
             else -> stopViaApi(context)
         }
+        Graph.log.detail(
+            if (!useApi) "API: skipped (refused earlier in this session)"
+            else "API: " + when (api) {
+                is HotspotResult.Ok -> "accepted"
+                is HotspotResult.Error -> "error ${api.code} (${api.message})"
+            }
+        )
         if (useApi && api is HotspotResult.Error && (api.code == ERR_NO_PERMISSION || api.code == 15)) apiRejected = true
         var error: HotspotResult.Error? = api as? HotspotResult.Error
         if (api is HotspotResult.Ok) {
             // stopTethering non segnala i rifiuti: attesa breve, poi si passa all'accessibilità
-            when (awaitState(context, enable, if (enable) 10_000 else 3_000)) {
+            val reached = awaitState(context, enable, if (enable) 10_000 else 3_000)
+            Graph.log.detail("API: hotspot state after the request = ${apState(context)} (${reached ?: "not readable"})")
+            when (reached) {
                 true, null -> return api
                 false -> error = HotspotResult.Error(-4, if (enable) Graph.str(R.string.err_not_turned_on) else Graph.str(R.string.err_not_turned_off))
             }
@@ -182,6 +195,7 @@ object HotspotController {
         if (allowAccessibility && HotspotAccessibilityService.isRunning) {
             return accessibility(context, enable, keepIfClients = false, apiError = error)
         }
+        Graph.log.detail("Accessibility: not available (${if (!allowAccessibility) "disabled in settings" else "service not running"})")
         return error ?: HotspotResult.Error(-1, Graph.str(R.string.error_unknown))
     }
 

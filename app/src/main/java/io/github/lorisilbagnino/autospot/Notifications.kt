@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import io.github.lorisilbagnino.autospot.location.MapLinks
+import io.github.lorisilbagnino.autospot.location.Trip
 import io.github.lorisilbagnino.autospot.ui.MainActivity
 
 object Notifications {
@@ -17,6 +19,7 @@ object Notifications {
     const val CHANNEL_EVENTS = "events"
     const val ID_SERVICE = 1
     private const val ID_EVENT = 2
+    private const val ID_PARKING = 3
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -59,6 +62,32 @@ object Notifications {
             .build()
         try {
             NotificationManagerCompat.from(context).notify(ID_EVENT, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /** "Auto parcheggiata qui", con il pulsante per aprire la posizione nell'app di mappe preferita. */
+    @android.annotation.SuppressLint("MissingPermission") // verificato da canNotify()
+    fun parking(context: Context, trip: Trip) {
+        val end = trip.end ?: return
+        if (!canNotify(context)) return
+        val label = Graph.str(R.string.loc_my_car, trip.deviceName)
+        val open = PendingIntent.getActivity(
+            context, ID_PARKING, MapLinks.chooser(end, label),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val text = end.accuracy?.let { Graph.str(R.string.notif_parking_text, trip.deviceName, it.toInt()) } ?: trip.deviceName
+        val n = NotificationCompat.Builder(context, CHANNEL_EVENTS)
+            .setSmallIcon(R.drawable.ic_autospot)
+            .setContentTitle(Graph.str(R.string.notif_parking))
+            .setContentText(text)
+            .setContentIntent(openAppIntent(context))
+            .addAction(0, Graph.str(R.string.loc_open_in), open)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(ID_PARKING, n)
         } catch (_: SecurityException) {
         }
     }

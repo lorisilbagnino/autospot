@@ -9,6 +9,7 @@ import io.github.lorisilbagnino.autospot.Notifications
 import io.github.lorisilbagnino.autospot.bt.BluetoothHelper
 import io.github.lorisilbagnino.autospot.hotspot.HotspotAccessibilityService
 import io.github.lorisilbagnino.autospot.hotspot.HotspotController
+import io.github.lorisilbagnino.autospot.location.LocationSource
 
 data class PermissionState(
     val bluetooth: Boolean = true,
@@ -17,7 +18,14 @@ data class PermissionState(
     val battery: Boolean = true,
     val accessibility: Boolean = false,
     val accessibilityRunning: Boolean = false,
+    val locationFine: Boolean = false,
+    val locationCoarse: Boolean = false,
+    val locationBackground: Boolean = false,
+    val locationOn: Boolean = true,
 ) {
+    /** Tutto pronto per registrare le posizioni anche con il telefono in tasca. */
+    val locationOk get() = locationFine && locationBackground && locationOn
+
     /** Serve almeno un metodo per comandare l'hotspot: API diretta o accessibilità. */
     val hotspotControl get() = writeSettings || accessibility
     val requiredOk get() = bluetooth && hotspotControl
@@ -31,6 +39,10 @@ data class PermissionState(
             battery = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName),
             accessibility = HotspotAccessibilityService.isEnabledInSettings(context),
             accessibilityRunning = HotspotAccessibilityService.isRunning,
+            locationFine = LocationSource.hasFine(context),
+            locationCoarse = LocationSource.hasCoarse(context),
+            locationBackground = LocationSource.hasBackground(context),
+            locationOn = LocationSource.isLocationOn(context),
         )
     }
 }
@@ -54,6 +66,8 @@ object SystemIntents {
     fun web(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))
 
     fun bluetoothSettings() = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+
+    fun locationSettings() = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
 
     fun hotspotSettings() = Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
 }

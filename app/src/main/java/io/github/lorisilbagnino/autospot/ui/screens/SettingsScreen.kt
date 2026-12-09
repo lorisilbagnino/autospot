@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -29,6 +30,8 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TimerOff
 import androidx.compose.material.icons.rounded.Wifi
@@ -54,7 +57,7 @@ import io.github.lorisilbagnino.autospot.ui.startSafely
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> Unit, onOpenFeedback: () -> Unit) {
+fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> Unit, onOpenFeedback: () -> Unit, onOpenLocations: () -> Unit) {
     val ctx = LocalContext.current
     val s by vm.settings.collectAsStateWithLifecycle()
     val perms by vm.permissions.collectAsStateWithLifecycle()
@@ -183,6 +186,19 @@ fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> 
                 }
             }
 
+            item { SectionHeader(stringResource(R.string.loc_title)) }
+            item {
+                SettingsGroup {
+                    LinkSetting(
+                        title = stringResource(R.string.loc_title),
+                        summary = stringResource(if (s.location.enabled) R.string.loc_summary_on else R.string.loc_summary_off),
+                        icon = Icons.Rounded.LocationOn,
+                        onClick = onOpenLocations,
+                        trailing = if (s.location.enabled) { { StatusIcon(perms.locationOk) } } else null,
+                    )
+                }
+            }
+
             item { SectionHeader(stringResource(R.string.sec_notifications)) }
             item {
                 SettingsGroup {
@@ -248,6 +264,21 @@ fun SettingsScreen(vm: MainViewModel, onOpenSetup: () -> Unit, onOpenLog: () -> 
                         summary = stringResource(R.string.version, BuildConfigInfo.versionName(ctx)),
                         icon = Icons.Rounded.Info,
                         onClick = { ctx.startSafely(SystemIntents.appDetails(ctx)) }
+                    )
+                    // Nessun controllo dall'app (niente permesso INTERNET): la pagina delle release si apre nel browser
+                    LinkSetting(
+                        title = stringResource(R.string.check_updates),
+                        summary = stringResource(R.string.check_updates_desc, BuildConfigInfo.versionName(ctx)),
+                        icon = Icons.Rounded.SystemUpdate,
+                        onClick = { ctx.startSafely(SystemIntents.web(AppLinks.RELEASES)) },
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }
+                    )
+                    LinkSetting(
+                        title = stringResource(R.string.auto_updates),
+                        summary = stringResource(R.string.auto_updates_desc),
+                        icon = Icons.Rounded.Update,
+                        onClick = { ctx.startSafely(SystemIntents.web(AppLinks.OBTAINIUM_ADD), SystemIntents.web(AppLinks.OBTAINIUM)) },
+                        trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }
                     )
                     LinkSetting(
                         title = stringResource(R.string.donate),

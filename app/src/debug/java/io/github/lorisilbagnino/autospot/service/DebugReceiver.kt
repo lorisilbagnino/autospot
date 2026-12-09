@@ -50,6 +50,24 @@ class DebugReceiver : BroadcastReceiver() {
                             .setAction("io.github.lorisilbagnino.autospot.action.TIMER")
                             .putExtra("timer", intent.getStringExtra("timer") ?: "disable")
                     )
+                    // Posizioni: --ez enabled true --ei confirm 30 --es mode OFF|SAVER|BALANCED|FULL; --ez dump true
+                    "io.github.lorisilbagnino.autospot.debug.LOC" -> {
+                        if (intent.hasExtra("enabled")) Graph.settings.update { s ->
+                            s.copy(location = s.location.copy(
+                                enabled = intent.getBooleanExtra("enabled", true),
+                                parkingConfirmSec = intent.getIntExtra("confirm", s.location.parkingConfirmSec),
+                                tripMode = intent.getStringExtra("mode")?.let { io.github.lorisilbagnino.autospot.data.TripMode.valueOf(it) } ?: s.location.tripMode,
+                            ))
+                        }
+                        if (intent.getBooleanExtra("dump", false)) {
+                            kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                Graph.trips.trips().take(3).forEach { t ->
+                                    android.util.Log.i("AutospotLoc", "$t size=${Graph.trips.sizeBytes()}")
+                                }
+                            }
+                        }
+                    }
+                    "io.github.lorisilbagnino.autospot.debug.SMARTLOCK_HINT" -> Graph.settings.setSmartLockHint()
                     "io.github.lorisilbagnino.autospot.debug.DISCONNECT" -> AutomationService.send(context, AutomationService.ACTION_DISCONNECTED, address, name)
                 }
             } catch (e: Exception) {

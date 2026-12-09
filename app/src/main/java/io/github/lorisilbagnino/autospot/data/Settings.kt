@@ -52,6 +52,9 @@ data class AppSettings(
     /** Suoni e vibrazioni per evento. */
     val feedback: Map<FeedbackEvent, EventFeedback> = FeedbackEvent.entries.associateWith { EventFeedback.default(it) },
     val feedbackGlobal: FeedbackGlobal = FeedbackGlobal(),
+
+    /** Registrazione delle posizioni dell'auto (solo sul dispositivo). */
+    val location: LocationPrefs = LocationPrefs(),
 ) {
     fun feedbackFor(event: FeedbackEvent): EventFeedback = feedback[event] ?: EventFeedback.default(event)
 
@@ -59,7 +62,39 @@ data class AppSettings(
         anyDevice || (address != null && targetDevices.contains(address.uppercase()))
 
     val hasTargets: Boolean get() = anyDevice || targetDevices.isNotEmpty()
+
+    /** Le posizioni si registrano solo per i dispositivi scelti esplicitamente (non con "qualsiasi"). */
+    fun recordsLocation(address: String?): Boolean =
+        location.enabled && address != null && targetDevices.contains(address.uppercase())
 }
+
+/** Modalità di registrazione del tragitto. */
+enum class TripMode(val intervalMs: Long, val minDistanceM: Float, val maxAccuracyM: Float, val fullData: Boolean) {
+    OFF(0, 0f, 0f, false),
+    SAVER(30_000, 200f, 100f, false),
+    BALANCED(5_000, 25f, 50f, false),
+    FULL(1_000, 0f, 1_000f, true);
+
+    companion object {
+        fun of(ordinal: Int) = entries.getOrElse(ordinal) { BALANCED }
+    }
+}
+
+data class LocationPrefs(
+    val enabled: Boolean = false,
+    val departure: Boolean = true,
+    val parking: Boolean = true,
+    /** Attesa senza ricollegamento prima di confermare il parcheggio. */
+    val parkingConfirmSec: Int = 180,
+    val parkingNotify: Boolean = true,
+    val tripMode: TripMode = TripMode.BALANCED,
+    /** Giorni di conservazione; 0 = per sempre. */
+    val retentionDays: Int = 90,
+    /** Spazio massimo in MB; 0 = nessun limite. */
+    val maxMb: Int = 50,
+    /** Le posizioni finiscono nei backup di Android (es. Google). Di default no. */
+    val includeInBackup: Boolean = false,
+)
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
@@ -92,11 +127,22 @@ class SettingsRepository(private val context: Context) {
         val fbMinVolume = intPreferencesKey("fb_min_volume")
         val fbOnlyImmediate = booleanPreferencesKey("fb_only_immediate")
         fun fb(event: FeedbackEvent) = stringPreferencesKey("fb_${event.key}")
+        val locEnabled = booleanPreferencesKey("loc_enabled")
+        val locDeparture = booleanPreferencesKey("loc_departure")
+        val locParking = booleanPreferencesKey("loc_parking")
+        val locParkingConfirm = intPreferencesKey("loc_parking_confirm")
+        val locParkingNotify = booleanPreferencesKey("loc_parking_notify")
+        val locTripMode = stringPreferencesKey("loc_trip_mode")
+        val locRetentionDays = intPreferencesKey("loc_retention_days")
+        val locMaxMb = intPreferencesKey("loc_max_mb")
+        val locBackup = booleanPreferencesKey("loc_backup")
 
         // Stato di runtime
         val startedByApp = booleanPreferencesKey("state_started_by_app")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val lastDevice = stringPreferencesKey("state_last_device")
+        val smartLockHint = booleanPreferencesKey("hint_smart_lock")
+        val smartLockHintNever = booleanPreferencesKey("hint_smart_lock_never")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
@@ -133,11 +179,36 @@ class SettingsRepository(private val context: Context) {
             p[K.fbMinVolume] = s.feedbackGlobal.minVolume
             p[K.fbOnlyImmediate] = s.feedbackGlobal.hotspotOnlyImmediate
             FeedbackEvent.entries.forEach { e -> p[K.fb(e)] = s.feedbackFor(e).encode() }
+            s.location.let { l ->
+                p[K.locEnabled] = l.enabled
+                p[K.locDeparture] = l.departure
+                p[K.locParking] = l.parking
+                p[K.locParkingConfirm] = l.parkingConfirmSec
+                p[K.locParkingNotify] = l.parkingNotify
+                p[K.locTripMode] = l.tripMode.name
+                p[K.locRetentionDays] = l.retentionDays
+                p[K.locMaxMb] = l.maxMb
+                p[K.locBackup] = l.includeInBackup
+            }
         }
     }
 
     suspend fun setOnboardingDone() {
         context.dataStore.edit { it[K.onboardingDone] = true }
+    }
+
+    /** Da mostrare: il telefono bloccato con PIN ha impedito di accendere l'hotspot. */
+    val smartLockHint: Flow<Boolean> = context.dataStore.data.map { it[K.smartLockHint] == true && it[K.smartLockHintNever] != true }
+
+    suspend fun setSmartLockHint() {
+        context.dataStore.edit { it[K.smartLockHint] = true }
+    }
+
+    suspend fun dismissSmartLockHint(never: Boolean) {
+        context.dataStore.edit {
+            it[K.smartLockHint] = false
+            if (never) it[K.smartLockHintNever] = true
+        }
     }
 
     suspend fun startedByApp(): Boolean = context.dataStore.data.first()[K.startedByApp] ?: false
@@ -180,6 +251,17 @@ class SettingsRepository(private val context: Context) {
                 minVolumeEnabled = this[K.fbMinVolumeEnabled] ?: d.feedbackGlobal.minVolumeEnabled,
                 minVolume = this[K.fbMinVolume] ?: d.feedbackGlobal.minVolume,
                 hotspotOnlyImmediate = this[K.fbOnlyImmediate] ?: d.feedbackGlobal.hotspotOnlyImmediate,
+            ),
+            location = LocationPrefs(
+                enabled = this[K.locEnabled] ?: d.location.enabled,
+                departure = this[K.locDeparture] ?: d.location.departure,
+                parking = this[K.locParking] ?: d.location.parking,
+                parkingConfirmSec = this[K.locParkingConfirm] ?: d.location.parkingConfirmSec,
+                parkingNotify = this[K.locParkingNotify] ?: d.location.parkingNotify,
+                tripMode = this[K.locTripMode]?.let { runCatching { TripMode.valueOf(it) }.getOrNull() } ?: d.location.tripMode,
+                retentionDays = this[K.locRetentionDays] ?: d.location.retentionDays,
+                maxMb = this[K.locMaxMb] ?: d.location.maxMb,
+                includeInBackup = this[K.locBackup] ?: d.location.includeInBackup,
             ),
         )
     }

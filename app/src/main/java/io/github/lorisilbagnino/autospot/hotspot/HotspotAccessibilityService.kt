@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.lorisilbagnino.autospot.Graph
 import io.github.lorisilbagnino.autospot.R
+import io.github.lorisilbagnino.autospot.data.Diagnostics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -95,6 +96,20 @@ class HotspotAccessibilityService : AccessibilityService() {
         for (i in 0 until node.childCount) node.getChild(i)?.let { collect(it, out, predicate) }
     }
 
+    /** Riga tecnica nel registro eventi (visibile nel registro completo e nel log condiviso). */
+    private fun d(msg: String) = Graph.log.detail("A11y: $msg")
+
+    /** Etichette brevi visibili nel pannello: per capire come si chiama il riquadro su telefoni sconosciuti. */
+    private fun visibleLabels(): List<String> {
+        val nodes = mutableListOf<AccessibilityNodeInfo>()
+        roots(SYSTEMUI_PKG).forEach { r -> collect(r, nodes) { n -> n.isVisibleToUser && (n.text != null || n.contentDescription != null) } }
+        return nodes.mapNotNull { (it.contentDescription ?: it.text)?.toString()?.trim() }
+            .filter { it.length in 2..40 }.distinct().take(40)
+    }
+
+    private fun windowPackages(): String =
+        runCatching { windows.mapNotNull { it.root?.packageName?.toString() }.distinct().joinToString() }.getOrDefault("?")
+
     private fun label(n: AccessibilityNodeInfo) =
         (n.contentDescription ?: n.text)?.let(::normalize).orEmpty()
 
@@ -153,18 +168,21 @@ class HotspotAccessibilityService : AccessibilityService() {
     /** Preme l'interruttore se serve e attende la conferma (stato del riquadro o dell'hotspot). */
     private suspend fun toggle(enable: Boolean, find: () -> Toggle?, beforeClick: ((Toggle) -> Boolean)? = null): Boolean {
         val t = waitFor(3_000, find) ?: return false
-        if (t.checked == enable) return true
-        if (t.checked == null && HotspotController.isEnabled(this) == enable) return true
+        d("found ${tileTexts(t.node).take(4)} checked=${t.checked ?: "unknown"}")
+        if (t.checked == enable) { d("already in the requested state"); return true }
+        if (t.checked == null && HotspotController.isEnabled(this) == enable) { d("hotspot already in the requested state"); return true }
         // Il controllo può annullare il tocco (es. dispositivi ancora connessi all'hotspot)
         if (beforeClick != null && !beforeClick(t)) return false
-        t.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        val clicked = t.node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        d("click ${if (clicked) "sent" else "REFUSED"} · ${Diagnostics.phoneState(this)}")
         val end = System.currentTimeMillis() + 4_000
         while (System.currentTimeMillis() < end) {
             delay(250)
             val now = find()
-            if (now?.checked == enable) return true
-            if (HotspotController.isEnabled(this) == enable) return true
+            if (now?.checked == enable) { d("confirmed by the tile"); return true }
+            if (HotspotController.isEnabled(this) == enable) { d("confirmed by the hotspot state"); return true }
         }
+        d("no change after the click (tile=${find()?.checked}, hotspot=${HotspotController.isEnabled(this)})")
         return false
     }
 
@@ -175,6 +193,7 @@ class HotspotAccessibilityService : AccessibilityService() {
         if (!keepIfClients) null else { t ->
             val n = clientCount(t.node)
             Log.i(TAG, "Hotspot tile: ${tileTexts(t.node)} -> $n clients")
+            d("connected clients read from the tile: $n")
             blockedByClients = n
             n == 0
         }
@@ -192,21 +211,27 @@ class HotspotAccessibilityService : AccessibilityService() {
         tileTexts(node).firstNotNullOfOrNull { Regex("""(\d+)""").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 0
 
     private suspend fun viaQuickSettings(enable: Boolean, keepIfClients: Boolean = false): Boolean {
-        performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+        val opened = performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
         delay(400)
+        d("Quick Settings ${if (opened) "opened" else "NOT opened"} · windows: ${windowPackages()}")
         val guard = clientGuard(keepIfClients)
         try {
             if (toggle(enable, ::findQsTile, guard)) return true
             if (blockedByClients > 0) return false
             // Riquadro su un'altra pagina: scorre il pannello e riprova
-            repeat(3) {
+            repeat(3) { page ->
                 val scrollables = mutableListOf<AccessibilityNodeInfo>()
                 roots(SYSTEMUI_PKG).forEach { r -> collect(r, scrollables) { it.isScrollable } }
-                if (scrollables.none { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }) return false
+                if (scrollables.none { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }) {
+                    d("tile not found, no other page · visible: ${visibleLabels()}")
+                    return false
+                }
                 delay(400)
+                d("scrolled to page ${page + 2}")
                 if (toggle(enable, ::findQsTile, guard)) return true
                 if (blockedByClients > 0) return false
             }
+            d("tile not found · visible: ${visibleLabels()}")
             return false
         } finally {
             delay(300)
@@ -216,9 +241,14 @@ class HotspotAccessibilityService : AccessibilityService() {
     }
 
     private suspend fun viaSettingsPage(enable: Boolean): Boolean {
-        if (!openHotspotSettings()) return false
+        if (!openHotspotSettings()) {
+            d("hotspot settings page: no known screen on this phone")
+            return false
+        }
         try {
-            return toggle(enable, ::findSettingsSwitch)
+            delay(300)
+            d("hotspot settings page opened · active app: ${rootInActiveWindow?.packageName}")
+            return toggle(enable, ::findSettingsSwitch).also { if (!it) d("switch not found or not confirmed on the settings page") }
         } finally {
             delay(400)
             performGlobalAction(GLOBAL_ACTION_BACK)
@@ -234,6 +264,7 @@ class HotspotAccessibilityService : AccessibilityService() {
         for (intent in candidates) {
             try {
                 startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                d("opening ${intent.component?.shortClassName ?: intent.action}")
                 return true
             } catch (_: Exception) {
             }
@@ -249,14 +280,21 @@ class HotspotAccessibilityService : AccessibilityService() {
             lastClientCount = blockedByClients
             return AccessibilityResult.CLIENTS_CONNECTED
         }
-        if (isLocked) return null
+        if (isLocked) {
+            d("tile not usable and phone locked · ${Diagnostics.phoneState(this)}")
+            return null
+        }
         if (viaSettingsPage(enable)) return AccessibilityResult.OK
         return AccessibilityResult.FAILED
     }
 
     /** Toglie la schermata di blocco senza PIN (Smart Lock / solo scorrimento). */
     private suspend fun dismissKeyguard(): Boolean {
-        if (isSecurelyLocked) return false
+        if (isSecurelyLocked) {
+            d("lock screen needs PIN/fingerprint/face: Smart Lock not active, waiting for the user")
+            return false
+        }
+        d("lock screen without PIN (Smart Lock/swipe): dismissing it")
         val result = CompletableDeferred<Boolean>()
         KeyguardDismissActivity.pending = result
         try {
@@ -272,23 +310,38 @@ class HotspotAccessibilityService : AccessibilityService() {
         val ok = withTimeoutOrNull(5_000) { result.await() } ?: false
         if (KeyguardDismissActivity.pending === result) KeyguardDismissActivity.pending = null
         delay(500)
+        d("lock screen dismiss: ${if (ok) "accepted" else "refused/timeout"} · ${Diagnostics.phoneState(this)}")
         return ok && !isLocked
     }
 
     private suspend fun perform(enable: Boolean, keepIfClients: Boolean): AccessibilityResult = withContext(Dispatchers.Main) {
-        attempt(enable, keepIfClients)?.let { return@withContext it }
+        d("${if (enable) "turn ON" else "turn OFF"} · ${Diagnostics.phoneState(this@HotspotAccessibilityService)}")
+        if (!labelsLogged) {
+            labelsLogged = true
+            d("known tile names: $labels")
+        }
+        performInner(enable, keepIfClients).also { d("result $it · ${Diagnostics.phoneState(this@HotspotAccessibilityService)}") }
+    }
+
+    private var labelsLogged = false
+
+    private suspend fun performInner(enable: Boolean, keepIfClients: Boolean): AccessibilityResult {
+        attempt(enable, keepIfClients)?.let { return it }
         if (dismissKeyguard()) {
             Graph.log.info(Graph.str(R.string.log_trusted_unlock))
             try {
-                attempt(enable, keepIfClients)?.let { return@withContext it }
+                attempt(enable, keepIfClients)?.let { return it }
             } finally {
                 // Il telefono era bloccato: lo si riporta com'era
                 delay(300)
-                if (!isLocked) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+                if (!isLocked) {
+                    performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+                    d("phone locked again")
+                }
             }
         }
         Log.w(TAG, "Hotspot tile not usable while the phone is locked")
-        AccessibilityResult.LOCKED
+        return AccessibilityResult.LOCKED
     }
 
     enum class AccessibilityResult { OK, LOCKED, FAILED, UNAVAILABLE, CLIENTS_CONNECTED }

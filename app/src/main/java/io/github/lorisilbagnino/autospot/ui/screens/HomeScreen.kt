@@ -1,5 +1,21 @@
 package io.github.lorisilbagnino.autospot.ui.screens
 
+import io.github.lorisilbagnino.autospot.Graph
+import io.github.lorisilbagnino.autospot.ui.startSafely
+import androidx.compose.material.icons.rounded.LockOpen
+import io.github.lorisilbagnino.autospot.data.LogLevel
+import io.github.lorisilbagnino.autospot.location.MapLinks
+import io.github.lorisilbagnino.autospot.location.Trip
+import androidx.compose.runtime.produceState
+import androidx.compose.material.icons.rounded.LocalParking
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import io.github.lorisilbagnino.autospot.R
 import androidx.compose.animation.animateColorAsState
@@ -40,12 +56,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -63,7 +76,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -81,8 +93,15 @@ fun HomeScreen(
     onOpenLog: () -> Unit,
     onOpenSetup: () -> Unit,
     onOpenDevices: () -> Unit,
+    onOpenTrips: () -> Unit,
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val tripsVersion by Graph.trips.version.collectAsStateWithLifecycle()
+    val smartLockHint by Graph.settings.smartLockHint.collectAsStateWithLifecycle(false)
+    if (smartLockHint) SmartLockDialog(onClose = { never -> vm.dismissSmartLockHint(never) })
+    val lastParking by produceState<Trip?>(null, tripsVersion, settings.location.enabled) {
+        value = if (settings.location.enabled) withContext(Dispatchers.IO) { Graph.trips.lastParking() } else null
+    }
     val hotspot by vm.hotspot.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val service by vm.service.collectAsStateWithLifecycle()
@@ -133,6 +152,9 @@ fun HomeScreen(
                     onOpenDevices = onOpenDevices,
                 )
             }
+            if (settings.location.enabled) {
+                item { ParkingCard(lastParking, onOpenTrips, onError = { vm.message(it) }) }
+            }
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 8.dp),
@@ -144,7 +166,7 @@ fun HomeScreen(
             }
             item {
                 SettingsGroup {
-                    if (events.isEmpty()) {
+                    if (events.none { it.level != LogLevel.DEBUG }) {
                         Text(
                             stringResource(R.string.no_events_home),
                             style = MaterialTheme.typography.bodyMedium,
@@ -152,7 +174,7 @@ fun HomeScreen(
                             modifier = Modifier.padding(20.dp)
                         )
                     } else {
-                        events.take(5).forEach { EventRow(it) }
+                        events.filter { it.level != LogLevel.DEBUG }.take(5).forEach { EventRow(it) }
                     }
                 }
             }
@@ -272,6 +294,7 @@ private fun phaseText(service: ServiceState, on: Boolean): String {
         service.phase == Phase.DISABLING -> stringResource(R.string.phase_disabling)
         service.phase == Phase.PAUSED -> stringResource(R.string.notif_paused, devices)
         service.phase == Phase.WAITING_UNLOCK -> stringResource(R.string.phase_unlock)
+        service.phase == Phase.PARKING -> stringResource(R.string.phase_parking, formatSeconds(remaining))
         devices.isEmpty() -> stringResource(R.string.phase_checking)
         else -> stringResource(R.string.log_connected, devices)
     }
@@ -312,4 +335,71 @@ private fun AutomationCard(
             onClick = onOpenDevices,
         )
     }
+}
+
+/** Ultimo parcheggio confermato, con il pulsante per aprirlo nell'app di mappe preferita. */
+@Composable
+fun ParkingCard(trip: Trip?, onOpenTrips: (() -> Unit)?, onError: (String) -> Unit) {
+    val ctx = LocalContext.current
+    SettingsGroup {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = { IconBadge(Icons.Rounded.LocalParking) },
+            headlineContent = { Text(stringResource(R.string.loc_where_parked)) },
+            supportingContent = {
+                Text(
+                    trip?.end?.let { end ->
+                        listOfNotNull(
+                            trip.deviceName,
+                            formatDateTime(end.time),
+                            end.accuracy?.let { stringResource(R.string.loc_accuracy, it.toInt()) },
+                        ).joinToString(" · ")
+                    } ?: stringResource(R.string.loc_no_parking)
+                )
+            },
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        ) {
+            if (onOpenTrips != null) TextButton(onClick = onOpenTrips) { Text(stringResource(R.string.loc_trips)) }
+            val end = trip?.end
+            if (trip != null && end != null) {
+                FilledTonalButton(onClick = {
+                    if (!MapLinks.open(ctx, end, Graph.str(R.string.loc_my_car, trip.deviceName))) onError(Graph.str(R.string.loc_no_map_app))
+                }) {
+                    Icon(Icons.Rounded.Map, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.loc_open_in))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Il telefono era bloccato con PIN quando l'auto si è collegata: l'hotspot ha dovuto aspettare lo
+ * sblocco. Suggerisce Smart Lock (Sblocco esteso) con l'autoradio come dispositivo attendibile.
+ */
+@Composable
+private fun SmartLockDialog(onClose: (never: Boolean) -> Unit) {
+    val ctx = LocalContext.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onClose(false) },
+        icon = { Icon(Icons.Rounded.LockOpen, null) },
+        title = { Text(stringResource(R.string.smartlock_title)) },
+        text = { Text(stringResource(R.string.smartlock_text)) },
+        confirmButton = {
+            TextButton(onClick = {
+                onClose(false)
+                ctx.startSafely(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+            }) { Text(stringResource(R.string.smartlock_open)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onClose(true) }) { Text(stringResource(R.string.smartlock_never)) }
+                TextButton(onClick = { onClose(false) }) { Text(stringResource(R.string.loc_later)) }
+            }
+        },
+    )
 }

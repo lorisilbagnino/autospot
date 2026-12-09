@@ -11,6 +11,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import io.github.lorisilbagnino.autospot.data.EventLog
 import io.github.lorisilbagnino.autospot.data.SettingsRepository
+import io.github.lorisilbagnino.autospot.location.TripStore
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 class App : Application() {
@@ -29,12 +30,18 @@ object Graph {
         private set
     lateinit var log: EventLog
         private set
+    /** Archivio locale delle posizioni dell'auto. */
+    lateinit var trips: TripStore
+        private set
     private lateinit var app: Context
 
     /** Testo localizzato per codice senza un Context a portata di mano (registro, errori, notifiche). */
     fun str(@StringRes id: Int, vararg args: Any): String = localized().getString(id, *args)
     fun plural(@PluralsRes id: Int, count: Int, vararg args: Any): String =
         localized().resources.getQuantityString(id, count, *args)
+
+    /** Contesto con la lingua scelta per l'app (date e numeri formattati in modo coerente). */
+    fun localeContext(): Context = localized()
 
     private var localizedFor: LocaleList? = null
     private var localizedContext: Context? = null
@@ -63,5 +70,6 @@ object Graph {
         app = context.applicationContext
         settings = SettingsRepository(context.applicationContext)
         log = EventLog(context.applicationContext)
+        trips = TripStore(context.applicationContext)
     }
 }
