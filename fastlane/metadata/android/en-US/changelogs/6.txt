@@ -1,0 +1,3 @@
+• Android 15 and older: if the phone was locked, Autospot suggests "Modify system settings", which turns on the hotspot even when locked
+• Android 16+: the "Modify system settings" permission is marked as not needed (the system rejects it anyway)
+• Clearer Smart Lock tip: it keeps the phone unlocked, it can't unlock it

@@ -52,7 +52,7 @@ Android has no public API for apps to enable the hotspot. Autospot uses, in orde
 
 The tile is recognized by its name in many variants and languages ("Hotspot", "Personal hotspot", "Mobile Hotspot", "Router Wi-Fi", "Punto de acceso"…). If your phone uses a name Autospot doesn't know, please [open an issue](https://github.com/lorisilbagnino/autospot/issues) with a screenshot of your Quick Settings.
 
-**Locked phone**: some phones (e.g. Xiaomi/HyperOS) don't allow the Hotspot tile on the lock screen. If you add your car's Bluetooth as a trusted device in **Smart Lock** (Extend Unlock), Autospot dismisses the lock screen (no PIN is needed in that case), turns on the hotspot and locks the phone again. Otherwise it waits until you unlock the phone.
+**Locked phone**: some phones (e.g. Xiaomi/HyperOS) don't allow the Hotspot tile on the lock screen. Up to Android 15, granting *Modify system settings* lets Autospot use the system API, which works with the phone locked. On Android 16+ only the tile works, so Autospot waits until you unlock the phone. **Smart Lock** (Extend Unlock) with your car as a trusted device only *keeps* an already unlocked phone unlocked (it can't unlock a locked one): in that case Autospot dismisses the lock screen (no PIN is needed), turns on the hotspot and locks the phone again.
 
 ## Translate
 

@@ -1,0 +1,3 @@
+• Android 15 e precedenti: se il telefono era bloccato, Autospot suggerisce "Modifica impostazioni di sistema", che accende l'hotspot anche a telefono bloccato
+• Android 16+: il permesso "Modifica impostazioni di sistema" è segnato come non necessario (il sistema lo rifiuta comunque)
+• Suggerimento Smart Lock più chiaro: mantiene sbloccato il telefono, non lo sblocca

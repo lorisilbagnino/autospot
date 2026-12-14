@@ -112,8 +112,14 @@ fun SetupScreen(vm: MainViewModel, firstRun: Boolean, onDone: () -> Unit) {
                 StepCard(
                     number = 3, icon = Icons.Rounded.SettingsSuggest, required = false,
                     title = stringResource(R.string.perm_write_settings),
-                    text = stringResource(R.string.perm_write_settings_desc),
-                    granted = perms.writeSettings,
+                    text = stringResource(
+                        if (io.github.lorisilbagnino.autospot.hotspot.HotspotController.directApiSupported) R.string.perm_write_settings_desc
+                        else R.string.perm_write_settings_desc_unsupported
+                    ),
+                    // Da Android 16 il permesso non serve: la scheda resta solo come spiegazione
+                    granted = perms.writeSettings || !io.github.lorisilbagnino.autospot.hotspot.HotspotController.directApiSupported,
+                    grantedLabel = if (io.github.lorisilbagnino.autospot.hotspot.HotspotController.directApiSupported) null
+                        else stringResource(R.string.not_needed),
                     onGrant = { ctx.startSafely(SystemIntents.writeSettings(ctx)) }
                 )
             }
@@ -193,6 +199,7 @@ private fun StepCard(
     required: Boolean,
     onGrant: () -> Unit,
     secondary: (@Composable () -> Unit)? = null,
+    grantedLabel: String? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     Card(
@@ -208,7 +215,7 @@ private fun StepCard(
                     Text("$number. $title", style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            granted -> stringResource(R.string.granted)
+                            granted -> grantedLabel ?: stringResource(R.string.granted)
                             required -> stringResource(R.string.required)
                             else -> stringResource(R.string.recommended)
                         },

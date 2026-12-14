@@ -67,6 +67,14 @@ class DebugReceiver : BroadcastReceiver() {
                             }
                         }
                     }
+                    // Solo API diretta (niente accessibilità): --ez enable true|false
+                    "io.github.lorisilbagnino.autospot.debug.API" -> {
+                        val en = intent.getBooleanExtra("enable", true)
+                        val hc = io.github.lorisilbagnino.autospot.hotspot.HotspotController
+                        val r = if (en) hc.startViaApi(context) else hc.stopViaApi(context)
+                        val reached = if (r is io.github.lorisilbagnino.autospot.hotspot.HotspotResult.Ok) hc.awaitState(context, en, 10_000) else null
+                        android.util.Log.i("AutospotApi", "enable=$en result=$r reached=$reached state=${hc.apState(context)} writeSettings=${hc.hasWriteSettings(context)}")
+                    }
                     "io.github.lorisilbagnino.autospot.debug.SMARTLOCK_HINT" -> Graph.settings.setSmartLockHint()
                     "io.github.lorisilbagnino.autospot.debug.DISCONNECT" -> AutomationService.send(context, AutomationService.ACTION_DISCONNECTED, address, name)
                 }

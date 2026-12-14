@@ -434,8 +434,8 @@
     <string name="log_show_details">Show technical details</string>
     <string name="log_hide_details">Hide technical details</string>
     <string name="log_share">Share log</string>
-    <string name="smartlock_title">Turn on the hotspot without unlocking</string>
-    <string name="smartlock_text">When your car connected, the phone was locked and the hotspot had to wait for you to unlock it.\n\nIf you add your car stereo as a trusted device in Smart Lock (called \"Extend Unlock\" on newer phones), the phone stays unlocked while connected to the car: Autospot can then turn on the hotspot by itself and lock the phone again.\n\nIn Settings, search for \"Smart Lock\" or \"Extend Unlock\", then \"Trusted devices\".</string>
+    <string name="smartlock_title">The hotspot waited for the unlock</string>
+    <string name="smartlock_text">When your car connected, the phone was locked with a PIN: on this phone Autospot can turn on the hotspot only by tapping the Quick Settings tile, which needs the phone unlocked.\n\nSmart Lock (\"Extend Unlock\" on newer phones) can help only in part: with your car stereo as a trusted device, it keeps the phone unlocked after you unlock it, but it can\'t unlock a phone that is already locked. So if you unlock the phone before or while getting in the car, the hotspot turns on right away.\n\nIn Settings, search for \"Smart Lock\" or \"Extend Unlock\", then \"Trusted devices\".</string>
     <string name="smartlock_open">Open settings</string>
     <string name="smartlock_never">Don\'t show again</string>
     <string name="check_updates">Check for updates</string>
@@ -447,4 +447,8 @@
     <string name="loc_off_desc">Turn it on to remember where you parked and to record your trips. Locations stay on this phone.</string>
     <string name="loc_turn_on">Turn on</string>
     <string name="loc_space_used">Space used</string>
+    <string name="locked_write_settings_text">When your car connected, the phone was locked with a PIN, so the hotspot had to wait for you to unlock it.\n\nOn your Android version, if you allow Autospot to modify system settings, it can turn on the hotspot directly through the system, even with the phone locked in your pocket.</string>
+    <string name="perm_write_settings_desc_unsupported">Since Android 16 the system no longer allows apps to turn on the hotspot directly, even with this permission: Autospot uses accessibility.</string>
+    <string name="not_needed">Not needed on this Android version</string>
+    <string name="tether_err_14_perm">Android refused the direct method: allow Autospot to modify system settings, or enable its accessibility service</string>
 </resources>

@@ -431,8 +431,8 @@
     <string name="log_show_details">Mostra i dettagli tecnici</string>
     <string name="log_hide_details">Nascondi i dettagli tecnici</string>
     <string name="log_share">Condividi il registro</string>
-    <string name="smartlock_title">Accendere l\'hotspot senza sbloccare</string>
-    <string name="smartlock_text">Quando l\'auto si è collegata il telefono era bloccato, e l\'hotspot ha dovuto aspettare che lo sbloccassi.\n\nSe aggiungi l\'autoradio come dispositivo attendibile in Smart Lock (sui telefoni più recenti si chiama \"Sblocco esteso\"), il telefono resta sbloccato mentre è collegato all\'auto: così Autospot può accendere l\'hotspot da solo e poi bloccarlo di nuovo.\n\nNelle Impostazioni cerca \"Smart Lock\" o \"Sblocco esteso\", poi \"Dispositivi attendibili\".</string>
+    <string name="smartlock_title">L\'hotspot ha aspettato lo sblocco</string>
+    <string name="smartlock_text">Quando l\'auto si è collegata il telefono era bloccato con il PIN: su questo telefono Autospot può accendere l\'hotspot solo toccando il riquadro delle impostazioni rapide, e per farlo serve il telefono sbloccato.\n\nSmart Lock (sui telefoni più recenti \"Sblocco esteso\") aiuta solo in parte: con l\'autoradio come dispositivo attendibile mantiene sbloccato il telefono dopo che lo hai sbloccato tu, ma non può sbloccare un telefono già bloccato. Quindi, se sblocchi il telefono prima o mentre sali in auto, l\'hotspot si accende subito.\n\nNelle Impostazioni cerca \"Smart Lock\" o \"Sblocco esteso\", poi \"Dispositivi attendibili\".</string>
     <string name="smartlock_open">Apri le impostazioni</string>
     <string name="smartlock_never">Non mostrare più</string>
     <string name="check_updates">Cerca aggiornamenti</string>
@@ -444,4 +444,8 @@
     <string name="loc_off_desc">Attivala per ricordare dove hai parcheggiato e registrare i tragitti. Le posizioni restano su questo telefono.</string>
     <string name="loc_turn_on">Attiva</string>
     <string name="loc_space_used">Spazio occupato</string>
+    <string name="locked_write_settings_text">Quando l\'auto si è collegata il telefono era bloccato con il PIN, quindi l\'hotspot ha dovuto aspettare che lo sbloccassi.\n\nSulla tua versione di Android, se consenti ad Autospot di modificare le impostazioni di sistema, può accendere l\'hotspot direttamente tramite il sistema, anche con il telefono bloccato in tasca.</string>
+    <string name="perm_write_settings_desc_unsupported">Da Android 16 il sistema non consente più alle app di accendere l\'hotspot direttamente, nemmeno con questo permesso: Autospot usa l\'accessibilità.</string>
+    <string name="not_needed">Non serve su questa versione di Android</string>
+    <string name="tether_err_14_perm">Android ha rifiutato il metodo diretto: consenti ad Autospot di modificare le impostazioni di sistema, oppure attiva il suo servizio di accessibilità</string>
 </resources>

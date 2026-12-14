@@ -379,11 +379,31 @@ fun ParkingCard(trip: Trip?, onOpenTrips: (() -> Unit)?, onError: (String) -> Un
 
 /**
  * Il telefono era bloccato con PIN quando l'auto si è collegata: l'hotspot ha dovuto aspettare lo
- * sblocco. Suggerisce Smart Lock (Sblocco esteso) con l'autoradio come dispositivo attendibile.
+ * sblocco. Fino ad Android 15, se manca, propone "Modifica impostazioni di sistema" (il metodo diretto
+ * funziona anche a telefono bloccato); altrimenti spiega cosa può fare Smart Lock (Sblocco esteso):
+ * mantiene sbloccato il telefono già sbloccato, ma non lo sblocca.
  */
 @Composable
 private fun SmartLockDialog(onClose: (never: Boolean) -> Unit) {
     val ctx = LocalContext.current
+    if (io.github.lorisilbagnino.autospot.hotspot.HotspotController.writeSettingsMissing(ctx)) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { onClose(false) },
+            icon = { Icon(Icons.Rounded.LockOpen, null) },
+            title = { Text(stringResource(R.string.smartlock_title)) },
+            text = { Text(stringResource(R.string.locked_write_settings_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onClose(false)
+                    ctx.startSafely(io.github.lorisilbagnino.autospot.ui.SystemIntents.writeSettings(ctx))
+                }) { Text(stringResource(R.string.grant)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { onClose(false) }) { Text(stringResource(R.string.loc_later)) }
+            },
+        )
+        return
+    }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { onClose(false) },
         icon = { Icon(Icons.Rounded.LockOpen, null) },

@@ -27,7 +27,7 @@ data class PermissionState(
     val locationOk get() = locationFine && locationBackground && locationOn
 
     /** Serve almeno un metodo per comandare l'hotspot: API diretta o accessibilità. */
-    val hotspotControl get() = writeSettings || accessibility
+    val hotspotControl get() = (writeSettings && HotspotController.directApiSupported) || accessibility
     val requiredOk get() = bluetooth && hotspotControl
     val allRecommendedOk get() = requiredOk && notifications && battery
 

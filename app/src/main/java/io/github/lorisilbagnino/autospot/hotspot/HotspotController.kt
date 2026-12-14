@@ -49,6 +49,15 @@ object HotspotController {
     fun hasWriteSettings(context: Context) = Settings.System.canWrite(context)
 
     /**
+     * Fino ad Android 15 startTethering è concesso alle app con "Modifica impostazioni di sistema".
+     * Da Android 16 il servizio di tethering lo rifiuta comunque (errore 14): resta solo l'accessibilità.
+     */
+    val directApiSupported get() = android.os.Build.VERSION.SDK_INT <= 35
+
+    /** Il metodo diretto potrebbe funzionare, ma manca il permesso. */
+    fun writeSettingsMissing(context: Context) = directApiSupported && !hasWriteSettings(context)
+
+    /**
      * Il sistema ha rifiutato il metodo diretto (es. Android 17 o verifica dell'operatore):
      * fino al riavvio dell'app si passa subito all'accessibilità.
      */
@@ -229,7 +238,7 @@ object HotspotController {
         11 -> Graph.str(R.string.tether_err_11)
         12 -> Graph.str(R.string.tether_err_12)
         13 -> Graph.str(R.string.tether_err_13)
-        ERR_NO_PERMISSION -> Graph.str(R.string.tether_err_14)
+        ERR_NO_PERMISSION -> Graph.str(if (writeSettingsMissing(Graph.localeContext())) R.string.tether_err_14_perm else R.string.tether_err_14)
         15 -> Graph.str(R.string.tether_err_15)
         ERR_TIMEOUT -> Graph.str(R.string.err_timeout)
         else -> Graph.str(R.string.tether_err_other, code)
