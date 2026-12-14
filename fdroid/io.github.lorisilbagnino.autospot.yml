@@ -15,9 +15,9 @@ Repo: https://github.com/lorisilbagnino/autospot.git
 Binaries: https://github.com/lorisilbagnino/autospot/releases/download/v%v/autospot-%v.apk
 
 Builds:
-  - versionName: 1.2.0
-    versionCode: 5
-    commit: c80169e18feaddd3eeee17823ef273d6968dabbb
+  - versionName: 1.2.1
+    versionCode: 6
+    commit: d20817ce187895827f37574a10b2dc486bfbf8d9
     subdir: app
     gradle:
       - yes
@@ -26,5 +26,5 @@ AllowedAPKSigningKeys: 53fc9d75877a6bdd590c25095ca23da2b230ae0ec53fe23e580eb76af
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.2.0
-CurrentVersionCode: 5
+CurrentVersion: 1.2.1
+CurrentVersionCode: 6
